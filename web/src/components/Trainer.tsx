@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { createPoseLandmarker } from "@/lib/pose/landmarker";
 import { drawPose } from "@/lib/pose/draw";
-import { PushupAnalyzer } from "@/lib/exercises/pushup";
+import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 import type { Cue, RepResult } from "@/lib/exercises/types";
 
 type Status = "loading" | "ready" | "error";
@@ -39,11 +39,11 @@ function speak(text: string) {
   window.speechSynthesis.speak(u);
 }
 
-export default function Trainer() {
+export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
-  const analyzerRef = useRef<PushupAnalyzer | null>(null);
+  const analyzerRef = useRef<ReturnType<(typeof EXERCISE_REGISTRY)[ExerciseId]["create"]> | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const modeRef = useRef<Mode>("idle");
@@ -63,7 +63,6 @@ export default function Trainer() {
     let lastVideoTime = -1;
     let lastTs = 0;
     let lastHud = 0;
-    analyzerRef.current = new PushupAnalyzer();
 
     const tick = () => {
       const v = videoRef.current;
@@ -142,6 +141,13 @@ export default function Trainer() {
     const cv = canvasRef.current;
     cv?.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
   };
+
+  // Cambia de analizador cuando el usuario elige otro ejercicio, sin reiniciar cámara ni modelo.
+  useEffect(() => {
+    analyzerRef.current = EXERCISE_REGISTRY[exerciseId].create();
+    resetSession();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exerciseId]);
 
   const stopSources = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());

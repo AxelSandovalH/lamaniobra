@@ -1,14 +1,14 @@
-import Trainer from "@/components/Trainer";
+"use client";
 
-const EXERCISES = [
-  { name: "Lagartijas", ready: true },
-  { name: "Dominadas", ready: false },
-  { name: "Fondos", ready: false },
-  { name: "L-sit", ready: false },
-  { name: "Parada de manos", ready: false },
-];
+import { useState } from "react";
+import Trainer from "@/components/Trainer";
+import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
+
+const COMING_SOON = ["Dominadas", "Fondos", "L-sit"];
 
 export default function Home() {
+  const [exerciseId, setExerciseId] = useState<ExerciseId>("pushup");
+
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -21,23 +21,33 @@ export default function Home() {
           </p>
         </div>
         <nav className="flex flex-wrap gap-2" aria-label="Ejercicios">
-          {EXERCISES.map((e) => (
-            <span
-              key={e.name}
+          {Object.entries(EXERCISE_REGISTRY).map(([id, exercise]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setExerciseId(id as ExerciseId)}
               className={
-                e.ready
+                id === exerciseId
                   ? "rounded-full bg-lime-400 px-3 py-1 text-sm font-semibold text-black"
-                  : "rounded-full border border-white/10 px-3 py-1 text-sm text-zinc-500"
+                  : "rounded-full border border-white/10 px-3 py-1 text-sm text-zinc-400 transition hover:bg-white/5"
               }
-              title={e.ready ? undefined : "Próximamente"}
             >
-              {e.name}
+              {exercise.name}
+            </button>
+          ))}
+          {COMING_SOON.map((name) => (
+            <span
+              key={name}
+              className="rounded-full border border-white/10 px-3 py-1 text-sm text-zinc-500"
+              title="Próximamente"
+            >
+              {name}
             </span>
           ))}
         </nav>
       </header>
 
-      <Trainer />
+      <Trainer exerciseId={exerciseId} />
 
       <section className="grid gap-3 rounded-2xl border border-white/10 bg-zinc-900/40 p-4 text-sm text-zinc-300 sm:grid-cols-3">
         <div>
