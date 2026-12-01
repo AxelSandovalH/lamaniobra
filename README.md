@@ -40,6 +40,24 @@ Aquí no se cuentan repeticiones sino sostenes: el sostén arranca cuando detect
 | Piernas estiradas (rodilla) | 25 | ≥ 165° | ≤ 140° |
 | Sostén (tiempo) | 10 | ≥ 3 s | 0 s |
 
+### Ejercicios básicos (`web/src/lib/exercises/specs.ts` y `plank.ts`)
+
+| Ejercicio | Cuenta si | Profundidad completa | También evalúa |
+|---|---|---|---|
+| Sentadillas | rodilla ≤ 120° | ≤ 95° | torso, extensión, tempo |
+| Zancadas | rodilla ≤ 115° y pies separados | ≤ 98° | torso, extensión, tempo |
+| Dominadas | codo ≤ 100° | ≤ 70° | barbilla sobre la barra, balanceo, extensión, tempo |
+| Fondos | codo ≤ 115° | ≤ 92° | torso, extensión, tempo |
+| Abdominales | torso ≥ 45° | ≥ 70° | bajada completa, tempo |
+| Plancha | sostén ≥ 5 s | 30 s | línea corporal, rodillas |
+
+### Modo automático (`web/src/lib/exercises/auto.ts`)
+
+Corre todos los analizadores a la vez. Cada uno rechaza las posturas que no son suyas y la repetición completa decide el ejercicio, así que se puede hacer una rutina entera sin tocar la pantalla.
+
 ## Agregar un ejercicio
+
+Si es de repeticiones, basta un `RepSpec` en `specs.ts` y registrarlo en `registry.ts` y `auto.ts`.
+
 
 Crea una clase que implemente `ExerciseAnalyzer` (`web/src/lib/exercises/types.ts`) con sus propios criterios y pruebas, siguiendo el modelo de `pushup.ts`.

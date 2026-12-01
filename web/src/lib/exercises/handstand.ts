@@ -114,8 +114,9 @@ export class HandstandAnalyzer implements ExerciseAnalyzer {
     const end = P(endIdx);
 
     const tilt = tiltFromHorizontalDeg(wrist, end);
-    // Invertido: la cadera queda por encima del hombro (nunca pasa de pie o en plancha).
-    const inverted = hip.y < shoulder.y;
+    // Invertido: pies sobre cadera y cadera sobre hombro. Sin los pies, agacharse a tocar
+    // el piso (cadera arriba, manos junto a los tobillos) se confundiría con un sostén.
+    const inverted = hip.y < shoulder.y && end.y < hip.y;
 
     if (tilt < c.minVerticalTiltDeg || !inverted) {
       let completedRep: RepResult | undefined;
@@ -179,7 +180,18 @@ export class HandstandAnalyzer implements ExerciseAnalyzer {
       highlights.push({ from: ch.hip, to: ch.knee, level: kneeLevel }, { from: ch.knee, to: ch.ankle, level: kneeLevel });
     }
 
-    return { inPosition: true, side, cues, angles, highlights };
+    const holdMs = this.current ? timeMs - this.current.startMs : 0;
+    return { inPosition: true, side, cues, angles, highlights, engaged: true, holdMs };
+  }
+
+  finish(timeMs: number): RepResult | undefined {
+    const r = this.current;
+    this.phase = "setup";
+    this.current = null;
+    if (!r || timeMs - r.startMs < this.c.holdMinMs) return undefined;
+    const rep = this.scoreHold(r, timeMs - r.startMs);
+    this._reps.push(rep);
+    return rep;
   }
 
   private scoreHold(r: HoldTracker, durationMs: number): RepResult {
@@ -206,6 +218,7 @@ export class HandstandAnalyzer implements ExerciseAnalyzer {
       breakdown,
       faults,
       durationMs,
+      kind: "hold",
       metrics: { desviacionMaxima: r.maxDev, codoMinimo: r.minElbow, rodillaMinima: r.minKnee },
     };
   }

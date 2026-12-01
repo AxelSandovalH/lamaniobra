@@ -1,10 +1,30 @@
-import { PushupAnalyzer } from "./pushup";
+import { AutoAnalyzer } from "./auto";
 import { HandstandAnalyzer } from "./handstand";
+import { PlankAnalyzer } from "./plank";
+import { PushupAnalyzer } from "./pushup";
+import { RepAnalyzer } from "./rep-analyzer";
+import { DIP, LUNGE, PULLUP, SITUP, SQUAT } from "./specs";
 import type { ExerciseAnalyzer } from "./types";
 
+interface Entry {
+  name: string;
+  /** Cómo colocarse para empezar. */
+  start: string;
+  create: () => ExerciseAnalyzer;
+}
+
+const entry = (name: string, start: string, create: () => ExerciseAnalyzer): Entry => ({ name, start, create });
+
 export const EXERCISE_REGISTRY = {
-  pushup: { name: "Lagartijas", create: (): ExerciseAnalyzer => new PushupAnalyzer() },
-  handstand: { name: "Parada de manos", create: (): ExerciseAnalyzer => new HandstandAnalyzer() },
-} as const;
+  auto: entry("Automático", "Haz cualquier ejercicio de la lista; lo reconoce y lo cuenta solo.", () => new AutoAnalyzer()),
+  pushup: entry("Lagartijas", "Inicia en plancha con brazos extendidos; el conteo arranca solo.", () => new PushupAnalyzer()),
+  squat: entry(SQUAT.name, "Inicia de pie, con las piernas estiradas.", () => new RepAnalyzer(SQUAT)),
+  lunge: entry(LUNGE.name, "Inicia de pie y da el paso hacia adelante o hacia atrás.", () => new RepAnalyzer(LUNGE)),
+  pullup: entry(PULLUP.name, "Inicia colgado con brazos extendidos; que se vea la barra.", () => new RepAnalyzer(PULLUP)),
+  dip: entry(DIP.name, "Inicia arriba, con brazos extendidos, en barras o banca.", () => new RepAnalyzer(DIP)),
+  situp: entry(SITUP.name, "Inicia acostado boca arriba con las rodillas dobladas.", () => new RepAnalyzer(SITUP)),
+  plank: entry("Plancha", "Aguanta al menos 5 s; se califica al terminar.", () => new PlankAnalyzer()),
+  handstand: entry("Parada de manos", "Sube a vertical; se califica al bajar.", () => new HandstandAnalyzer()),
+};
 
 export type ExerciseId = keyof typeof EXERCISE_REGISTRY;

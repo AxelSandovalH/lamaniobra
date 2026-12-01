@@ -220,7 +220,7 @@ export class PushupAnalyzer implements ExerciseAnalyzer {
       highlights.push({ from: ch.hip, to: ch.knee, level: kneeLevel }, { from: ch.knee, to: ch.ankle, level: kneeLevel });
     }
 
-    return { inPosition: true, side, cues, angles, highlights, completedRep };
+    return { inPosition: true, side, cues, angles, highlights, completedRep, engaged: this.phase === "rep" };
   }
 
   private scoreRep(r: RepTracker, endMs: number): RepResult {

@@ -18,6 +18,11 @@ export interface RepResult {
   faults: string[];
   durationMs: number;
   metrics: Record<string, number>;
+  /** "hold" = sostén por tiempo (plancha, parada de manos). Por omisión, repetición. */
+  kind?: "rep" | "hold";
+  /** Lo llena el modo automático: a qué ejercicio pertenece. */
+  exerciseId?: string;
+  exerciseName?: string;
 }
 
 export interface FrameResult {
@@ -29,6 +34,12 @@ export interface FrameResult {
   highlights: { from: number; to: number; level: Level }[];
   /** Se llena solo en el cuadro donde se completa una repetición. */
   completedRep?: RepResult;
+  /** true a media repetición o durante un sostén (no solo "en posición"). */
+  engaged?: boolean;
+  /** Tiempo del sostén en curso. */
+  holdMs?: number;
+  /** Ejercicio reconocido en este cuadro (solo modo automático). */
+  detected?: { id: string; name: string } | null;
 }
 
 export interface ExerciseAnalyzer {
@@ -36,5 +47,7 @@ export interface ExerciseAnalyzer {
   readonly name: string;
   update(landmarks: Landmark[], timeMs: number, width: number, height: number): FrameResult;
   reset(): void;
+  /** Cierra y califica un sostén en curso (fin del video o de la sesión). */
+  finish?(timeMs: number): RepResult | undefined;
   readonly reps: readonly RepResult[];
 }

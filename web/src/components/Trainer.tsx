@@ -14,6 +14,8 @@ interface Hud {
   inPosition: boolean;
   cues: Cue[];
   angles: Record<string, number>;
+  holdMs?: number;
+  detected?: { id: string; name: string } | null;
 }
 
 const EMPTY_HUD: Hud = { inPosition: false, cues: [], angles: {} };
@@ -105,13 +107,25 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
         if (frame?.completedRep) {
           const rep = frame.completedRep;
           setReps([...an.reps]);
-          if (voiceRef.current) speak(rep.faults.length ? `${rep.index}. ${rep.faults[0]}` : `${rep.index}`);
+          if (voiceRef.current) {
+            const prev = an.reps.at(-2);
+            // En automático anuncia el ejercicio al cambiar.
+            const intro = rep.exerciseName && prev?.exerciseId !== rep.exerciseId ? `${rep.exerciseName}. ` : "";
+            const count = rep.kind === "hold" ? `${Math.round(rep.durationMs / 1000)} segundos` : `${rep.index}`;
+            speak(intro + (rep.faults.length ? `${count}. ${rep.faults[0]}` : count));
+          }
         }
         if (ts - lastHud > 100) {
           lastHud = ts;
           setHud(
             frame
-              ? { inPosition: frame.inPosition, cues: frame.cues, angles: frame.angles }
+              ? {
+                  inPosition: frame.inPosition,
+                  cues: frame.cues,
+                  angles: frame.angles,
+                  holdMs: frame.holdMs,
+                  detected: frame.detected,
+                }
               : { ...EMPTY_HUD, cues: [{ text: "No se detecta a nadie en la cámara", level: "warn" }] },
           );
         }
@@ -218,7 +232,18 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     }
   };
 
+  /** Cierra el sostén en curso, si hay, y regresa el total registrado. */
+  const finishHold = () => {
+    const an = analyzerRef.current;
+    if (!an) return 0;
+    const v = videoRef.current;
+    const now = modeRef.current === "video" && v ? v.currentTime * 1000 : performance.now();
+    if (an.finish?.(now)) setReps([...an.reps]);
+    return an.reps.length;
+  };
+
   const stop = () => {
+    finishHold();
     stopSources();
     changeMode("idle");
     setHud(EMPTY_HUD);
@@ -235,6 +260,17 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     const key = f.replace(/\s*\(.*\)$/, "");
     faultCounts.set(key, (faultCounts.get(key) ?? 0) + 1);
   }
+  // Resumen por ejercicio (modo automático): repeticiones, o segundos si es sostén.
+  const byExercise = new Map<string, { name: string; count: number; holdMs: number; hold: boolean }>();
+  for (const r of reps) {
+    if (!r.exerciseId) continue;
+    const e = byExercise.get(r.exerciseId) ?? { name: r.exerciseName ?? r.exerciseId, count: 0, holdMs: 0, hold: r.kind === "hold" };
+    e.count++;
+    e.holdMs += r.durationMs;
+    byExercise.set(r.exerciseId, e);
+  }
+  const detected = hud.detected;
+  const shownCount = detected ? (byExercise.get(detected.id)?.count ?? 0) : reps.length;
   const topFaults = [...faultCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
 
   return (
@@ -249,7 +285,10 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               playsInline
               muted
               onSeeking={resetSession}
-              onEnded={() => voiceRef.current && reps.length && speak(`Terminaste. ${reps.length} repeticiones.`)}
+              onEnded={() => {
+                const total = finishHold();
+                if (voiceRef.current && total) speak(`Terminaste. ${total} ${total === 1 ? "registro" : "registros"}.`);
+              }}
             />
             <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
           </div>
@@ -257,15 +296,24 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
           {mode === "idle" && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-zinc-400">
               {status === "loading" && <p className="animate-pulse">Cargando modelo de detección de pose…</p>}
-              {status === "ready" && <p>Abre la cámara o sube un video de lagartijas para empezar.</p>}
+              {status === "ready" && <p>Abre la cámara o sube un video de tu rutina para empezar.</p>}
               {status === "error" && <p className="text-red-400">No se pudo cargar el modelo.</p>}
             </div>
           )}
 
           {mode !== "idle" && (
             <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-black/60 px-4 py-2 backdrop-blur">
-              <div className="text-xs uppercase tracking-wider text-zinc-400">Reps</div>
-              <div className="text-4xl font-bold tabular-nums">{reps.length}</div>
+              {exerciseId === "auto" && (
+                <div className={`text-sm font-semibold ${detected ? "text-lime-400" : "text-zinc-400"}`}>
+                  {detected?.name ?? "Detectando…"}
+                </div>
+              )}
+              <div className="text-xs uppercase tracking-wider text-zinc-400">
+                {hud.holdMs !== undefined ? "Tiempo" : "Reps"}
+              </div>
+              <div className="text-4xl font-bold tabular-nums">
+                {hud.holdMs !== undefined ? `${(hud.holdMs / 1000).toFixed(1)} s` : shownCount}
+              </div>
             </div>
           )}
         </div>
@@ -355,6 +403,18 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               </div>
             </div>
           </div>
+          {byExercise.size > 0 && (
+            <ul className="mt-3 space-y-1 text-sm">
+              {[...byExercise].map(([id, e]) => (
+                <li key={id} className="flex justify-between">
+                  <span>{e.name}</span>
+                  <span className="text-zinc-400 tabular-nums">
+                    {e.hold ? `${Math.round(e.holdMs / 1000)} s` : `${e.count} reps`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
           {topFaults.length > 0 && (
             <div className="mt-3">
               <div className="mb-1 text-xs text-zinc-400">Errores más frecuentes</div>
@@ -379,10 +439,10 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
           ) : (
             <ol className="space-y-2">
               {[...reps].reverse().map((r) => (
-                <li key={r.index} className="rounded-lg bg-black/40 px-3 py-2">
+                <li key={`${r.exerciseId ?? exerciseId}-${r.index}`} className="rounded-lg bg-black/40 px-3 py-2">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm text-zinc-400">
-                      #{r.index} · {(r.durationMs / 1000).toFixed(1)} s
+                      {r.exerciseName ? `${r.exerciseName} ` : ""}#{r.index} · {(r.durationMs / 1000).toFixed(1)} s
                     </span>
                     <span className={`text-lg font-bold tabular-nums ${scoreColor(r.score)}`}>{r.score}</span>
                   </div>

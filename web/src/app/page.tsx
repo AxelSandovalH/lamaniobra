@@ -4,10 +4,10 @@ import { useState } from "react";
 import Trainer from "@/components/Trainer";
 import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 
-const COMING_SOON = ["Dominadas", "Fondos", "L-sit"];
+const COMING_SOON = ["L-sit"];
 
 export default function Home() {
-  const [exerciseId, setExerciseId] = useState<ExerciseId>("pushup");
+  const [exerciseId, setExerciseId] = useState<ExerciseId>("auto");
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -52,15 +52,15 @@ export default function Home() {
       <section className="grid gap-3 rounded-2xl border border-white/10 bg-zinc-900/40 p-4 text-sm text-zinc-300 sm:grid-cols-3">
         <div>
           <h3 className="font-semibold text-white">1. Cámara de lado</h3>
-          <p className="text-zinc-400">Pon la cámara al nivel del piso, a 2–3 m, viendo tu perfil.</p>
+          <p className="text-zinc-400">A 2–3 m, viendo tu perfil: al nivel del piso para ejercicios en suelo, a la cintura para los de pie.</p>
         </div>
         <div>
           <h3 className="font-semibold text-white">2. Cuerpo completo</h3>
           <p className="text-zinc-400">Que se vea de la cabeza a los pies. Buena luz, fondo despejado.</p>
         </div>
         <div>
-          <h3 className="font-semibold text-white">3. Empieza arriba</h3>
-          <p className="text-zinc-400">Inicia en plancha con brazos extendidos; el conteo arranca solo.</p>
+          <h3 className="font-semibold text-white">3. Posición inicial</h3>
+          <p className="text-zinc-400">{EXERCISE_REGISTRY[exerciseId].start}</p>
         </div>
       </section>
     </main>
