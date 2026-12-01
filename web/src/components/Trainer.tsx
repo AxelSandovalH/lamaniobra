@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
 import { createPoseLandmarker } from "@/lib/pose/landmarker";
 import { drawPose } from "@/lib/pose/draw";
@@ -55,6 +55,22 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [reps, setReps] = useState<RepResult[]>([]);
   const [voice, setVoice] = useState(true);
+
+  // Un analizador nuevo por ejercicio; el ciclo de detección (más abajo) lo lee vía
+  // analyzerRef, sincronizado en un efecto aparte para no tocar refs durante el render.
+  const analyzer = useMemo(() => EXERCISE_REGISTRY[exerciseId].create(), [exerciseId]);
+  useEffect(() => {
+    analyzerRef.current = analyzer;
+  }, [analyzer]);
+
+  // Limpia los contadores en pantalla al cambiar de ejercicio. Patrón de React para
+  // "ajustar estado cuando cambia un prop": https://react.dev/learn/you-might-not-need-an-effect
+  const [prevExerciseId, setPrevExerciseId] = useState(exerciseId);
+  if (exerciseId !== prevExerciseId) {
+    setPrevExerciseId(exerciseId);
+    setReps([]);
+    setHud(EMPTY_HUD);
+  }
 
   // Carga el modelo y corre el ciclo de detección mientras la página esté abierta.
   useEffect(() => {
@@ -142,11 +158,10 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     cv?.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
   };
 
-  // Cambia de analizador cuando el usuario elige otro ejercicio, sin reiniciar cámara ni modelo.
+  // Limpia el canvas del esqueleto dibujado al cambiar de ejercicio.
   useEffect(() => {
-    analyzerRef.current = EXERCISE_REGISTRY[exerciseId].create();
-    resetSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const cv = canvasRef.current;
+    cv?.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
   }, [exerciseId]);
 
   const stopSources = () => {
