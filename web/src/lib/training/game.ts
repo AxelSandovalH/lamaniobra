@@ -79,6 +79,8 @@ export interface ExerciseRecord {
 
 export interface SessionSummary {
   focus: string;
+  /** Nombre para mostrar (rutina o movimiento). */
+  title?: string;
   dateIso: string;
   xp: number;
   reps: number;
@@ -95,6 +97,8 @@ export interface Progress {
   records: Record<string, ExerciseRecord>;
   /** Última sesión por enfoque, para comparar. */
   last: Record<string, SessionSummary>;
+  /** Sesiones recientes, la más nueva al final (para el tablero). */
+  history: SessionSummary[];
 }
 
 export interface NewRecord {
@@ -104,7 +108,8 @@ export interface NewRecord {
   now: string;
 }
 
-export const EMPTY_PROGRESS: Progress = { totalXp: 0, sessions: 0, records: {}, last: {} };
+export const EMPTY_PROGRESS: Progress = { totalXp: 0, sessions: 0, records: {}, last: {}, history: [] };
+const HISTORY_MAX = 50;
 
 export function summarize(focus: string, reps: readonly RepResult[], sets: readonly CircuitSet[], completed: boolean): SessionSummary {
   const g = scoreXp(reps);
@@ -169,6 +174,7 @@ export function applySession(
       sessions: prev.sessions + 1,
       records,
       last: { ...prev.last, [summary.focus]: summary },
+      history: [...(prev.history ?? []), summary].slice(-HISTORY_MAX),
     },
     records: unique.reverse(),
     previous: prev.last[summary.focus] ?? null,

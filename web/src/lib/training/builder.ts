@@ -11,7 +11,7 @@ import { DIP_HOLD, LUNGE, PIKE_PUSHUP, PULLUP, SITUP, SQUAT, SUMO_SQUAT } from "
  * Las cantidades son el punto de partida: ajústalas con el instructor.
  */
 
-export type Focus = "push" | "pull" | "legs" | "full" | "skills" | "core";
+export type Focus = "legs" | "arms" | "push" | "pull" | "full" | "core" | "skills";
 export type Equipment = "bar" | "dips" | "bench";
 /** 0 = empieza, 3 = avanzado. Sale de una pregunta medible (cuántas reps seguidas). */
 export type Level = 0 | 1 | 2 | 3;
@@ -26,19 +26,22 @@ export interface Prefs {
   energy: Energy;
 }
 
+/** El orden de las llaves es el orden en pantalla. */
 export const FOCUS_INFO: Record<Focus, { name: string; emoji: string; hint: string }> = {
-  push: { name: "Empuje", emoji: "💪", hint: "Pecho, hombro y tríceps" },
-  pull: { name: "Jalón", emoji: "🧗", hint: "Espalda y bíceps (necesitas barra)" },
-  legs: { name: "Piernas", emoji: "🦵", hint: "Sentadillas y desplantes" },
+  legs: { name: "Pierna", emoji: "🦵", hint: "Sentadillas y desplantes" },
+  arms: { name: "Brazo", emoji: "💪", hint: "Bíceps, tríceps y agarre" },
+  push: { name: "Empuje", emoji: "🫸", hint: "Pecho, hombro y tríceps" },
+  pull: { name: "Jalón", emoji: "🧗", hint: "Espalda y bíceps" },
   full: { name: "Cuerpo completo", emoji: "🔥", hint: "Circuito de todo el cuerpo" },
-  skills: { name: "Habilidades", emoji: "🤸", hint: "Parada de manos y control" },
   core: { name: "Core", emoji: "🎯", hint: "Abdomen y estabilidad" },
+  skills: { name: "Habilidades", emoji: "🤸", hint: "Parada de manos y control" },
 };
 
 /** Pregunta de nivel según el enfoque: algo que el alumno pueda contar. */
 export const LEVEL_QUESTION: Record<Focus, { question: string; options: [string, string, string, string] }> = {
   push: { question: "¿Cuántas lagartijas seguidas haces?", options: ["0 a 5", "6 a 15", "16 a 30", "Más de 30"] },
   pull: { question: "¿Cuántas dominadas seguidas haces?", options: ["Ninguna", "1 a 4", "5 a 10", "Más de 10"] },
+  arms: { question: "¿Cuántos fondos seguidos haces?", options: ["Ninguno", "1 a 5", "6 a 12", "Más de 12"] },
   legs: { question: "¿Cuántas sentadillas seguidas haces?", options: ["Menos de 15", "15 a 30", "31 a 50", "Más de 50"] },
   full: { question: "¿Cuántas lagartijas seguidas haces?", options: ["0 a 5", "6 a 15", "16 a 30", "Más de 30"] },
   skills: { question: "¿Cuánto aguantas de cabeza contra la pared?", options: ["Nada aún", "Menos de 15 s", "15 a 45 s", "Libre, sin pared"] },
@@ -98,6 +101,12 @@ const TEMPLATES: Record<Exclude<Focus, "full">, BlockTemplate[]> = {
     { name: "Pecho", restS: 90, options: [[MOVES.decline, { ...MOVES.pushup, amount: [4, 8, 10, 12], range: 0 }, MOVES.incline], [MOVES.pushup]] },
     { name: "Hombro", restS: 120, options: [[MOVES.pike, MOVES.taps]] },
     { name: "Tríceps", restS: 90, options: [[MOVES.benchDips], [{ ...MOVES.pushup, id: "pushup-close", name: "Lagartijas cerradas", amount: [4, 8, 12, 15], range: 0 }]] },
+  ],
+  arms: [
+    { name: "Bíceps", restS: 90, options: [[MOVES.chinup], [{ ...MOVES.hang, id: "hang-arms", name: "Colgado en barra" }], [{ ...MOVES.pushup, id: "pushup-arms" }]] },
+    { name: "Tríceps", restS: 90, options: [[MOVES.dips], [MOVES.benchDips], [{ ...MOVES.pushup, id: "pushup-close", name: "Lagartijas cerradas", amount: [4, 8, 12, 15], range: 0 }]] },
+    { name: "Hombro", restS: 90, options: [[MOVES.pike]] },
+    { name: "Agarre", restS: 60, options: [[MOVES.hang], [{ ...MOVES.plank, id: "plank-arms" }]] },
   ],
   pull: [
     { name: "Dominadas pronas", restS: 120, options: [[MOVES.pullup]] },
@@ -214,4 +223,44 @@ export function estimateMinutes(r: Routine): number {
     ms += b.sets * work + b.sets * b.restMs + b.sets * (b.steps.length - 1) * (b.stepRestMs ?? 0);
   }
   return Math.max(5, Math.round(ms / 60_000));
+}
+
+export interface RoutineOption {
+  id: string;
+  name: string;
+  emoji: string;
+  hint: string;
+  /** Equipo que usa (vacío = sin equipo). */
+  equipment: Equipment[];
+  routine: Routine;
+  minutes: number;
+}
+
+const ALL_EQUIPMENT: Equipment[] = ["bar", "dips", "bench"];
+
+/** Rutinas para elegir según enfoque y nivel: exprés, estándar, completa y las del coach. */
+export function routineOptions(focus: Focus, level: Level, coach: Partial<Record<Focus, Routine>> = {}): RoutineOption[] {
+  const make = (id: string, name: string, emoji: string, hint: string, minutes: Minutes, equipment: Equipment[]): RoutineOption => {
+    const routine = buildRoutine({ focus, equipment, minutes, level, energy: 0 });
+    return { id, name, emoji, hint, equipment, routine: { ...routine, name: `${FOCUS_INFO[focus].name} · ${name}` }, minutes: estimateMinutes(routine) };
+  };
+  const opts = [
+    make("express", "Exprés", "⚡", "Sin equipo, rápida", 15, []),
+    make("standard", "Estándar", "⏱️", "Barra, paralelas y banco", 30, ALL_EQUIPMENT),
+    make("full", "Completa", "🏆", "A fondo, con equipo", 60, ALL_EQUIPMENT),
+  ];
+  const c = coach[focus];
+  if (c) {
+    opts.unshift({
+      id: `coach-${c.id}`,
+      name: "Del coach",
+      emoji: "⭐",
+      hint: c.name,
+      equipment: ALL_EQUIPMENT,
+      routine: c,
+      minutes: estimateMinutes(c),
+    });
+  }
+  // Sin bloques (p. ej. jalón sin barra) no se ofrece.
+  return opts.filter((o) => o.routine.blocks.some((b) => b.steps.length > 0));
 }

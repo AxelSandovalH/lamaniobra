@@ -103,7 +103,13 @@ export default function Trainer({
   onFinish,
   immersive = false,
   onExit,
+  title,
+  menu,
 }: {
+  /** Nombre a mostrar arriba (modo análisis). */
+  title?: string;
+  /** Selector rápido (cambiar de modo o movimiento) arriba a la izquierda. */
+  menu?: React.ReactNode;
   exerciseId: ExerciseId;
   /** Pantalla completa fija: video de fondo, info y notas encima, botones grandes abajo. */
   immersive?: boolean;
@@ -113,7 +119,7 @@ export default function Trainer({
   plan?: Routine;
   onFinish?: (r: TrainerResult) => void;
 }) {
-  const gamify = !!plan;
+  const gamify = !!plan || immersive;
   const onFinishRef = useRef(onFinish);
   const finishedRef = useRef(false);
   /** Punto clave de la repetición en curso (menor ángulo principal) y la mejor de la sesión. */
@@ -150,16 +156,22 @@ export default function Trainer({
   );
   useEffect(() => {
     analyzerRef.current = analyzer;
+    // Cambio de movimiento o rutina con la cámara abierta: empieza de cero.
+    finishedRef.current = false;
+    peakRef.current = null;
+    bestPoseRef.current = null;
+  }, [analyzer]);
+  useEffect(() => {
     onFinishRef.current = onFinish;
-  }, [analyzer, onFinish]);
+  }, [onFinish]);
   const routine = analyzer instanceof CircuitAnalyzer ? analyzer.routine : null;
   const maxSets = routine ? Math.max(...routine.blocks.map((b) => b.sets)) : 0;
 
   // Limpia los contadores en pantalla al cambiar de ejercicio. Patrón de React para
   // "ajustar estado cuando cambia un prop": https://react.dev/learn/you-might-not-need-an-effect
-  const [prevExerciseId, setPrevExerciseId] = useState(exerciseId);
-  if (exerciseId !== prevExerciseId) {
-    setPrevExerciseId(exerciseId);
+  const [prevAnalyzer, setPrevAnalyzer] = useState(analyzer);
+  if (analyzer !== prevAnalyzer) {
+    setPrevAnalyzer(analyzer);
     setReps([]);
     setSets([]);
     setHud(EMPTY_HUD);
@@ -323,7 +335,7 @@ export default function Trainer({
   useEffect(() => {
     const cv = canvasRef.current;
     cv?.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
-  }, [exerciseId]);
+  }, [analyzer]);
 
   const stopSources = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -430,9 +442,10 @@ export default function Trainer({
     finishHold();
     stopSources();
     changeMode("idle");
-    if (an instanceof CircuitAnalyzer && !finishedRef.current) {
+    if (an && !finishedRef.current) {
       finishedRef.current = true;
-      onFinish?.({ reps: [...an.reps], sets: [...an.sets], completed: false, bestPose: bestPoseRef.current });
+      const sets = an instanceof CircuitAnalyzer ? [...an.sets] : [];
+      onFinish?.({ reps: [...an.reps], sets, completed: false, bestPose: bestPoseRef.current });
     }
   };
 
@@ -486,8 +499,19 @@ export default function Trainer({
         </div>
 
         {/* Arriba: ejercicio y meta */}
-        <div className="absolute inset-x-0 top-0 flex items-start gap-3 bg-gradient-to-b from-black/80 to-transparent p-4 pb-10">
+        <div className="absolute inset-x-0 top-0 z-20 flex items-start gap-3 bg-gradient-to-b from-black/80 to-transparent p-4 pb-10">
+          {menu}
           <div className="min-w-0 flex-1">
+            {!circuit && (
+              <>
+                {(title || detected) && (
+                  <div className="truncate text-2xl font-black text-lime-400">{detected?.name ?? title}</div>
+                )}
+                {mode !== "idle" && reps.length === 0 && (
+                  <div className="text-sm text-zinc-200">{EXERCISE_REGISTRY[exerciseId]?.start}</div>
+                )}
+              </>
+            )}
             {circuit && (
               <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
                 {circuit.blocks > 1 && `${circuit.blockName} · `}
@@ -564,6 +588,17 @@ export default function Trainer({
           </div>
         )}
 
+        {/* Modo análisis: calificación de la última repetición */}
+        {mode !== "idle" && !circuit && reps.length > 0 && (
+          <div className="pointer-events-none absolute bottom-32 right-4 max-w-[55%] rounded-3xl bg-black/55 px-4 py-2 text-right backdrop-blur">
+            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Última · técnica</div>
+            <div className={`text-5xl font-black tabular-nums leading-none ${scoreColor(reps.at(-1)!.score)}`}>
+              {reps.at(-1)!.score}
+            </div>
+            <div className="mt-1 text-sm text-zinc-200">{reps.at(-1)!.faults[0] ?? "✨ Técnica limpia"}</div>
+          </div>
+        )}
+
         {circuit?.phase === "done" && mode !== "idle" && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-4xl font-black">🏆 ¡Terminaste!</div>
         )}
@@ -605,10 +640,12 @@ export default function Trainer({
 
         {/* Botones */}
         {mode !== "idle" && (
-          <div className="absolute inset-x-0 bottom-0 flex items-end justify-around bg-gradient-to-t from-black/80 to-transparent px-4 pb-6 pt-10">
+          <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-around bg-gradient-to-t from-black/80 to-transparent px-4 pb-6 pt-10">
             <RoundButton icon="🔄" label="Cámara" onClick={switchCamera} />
             <RoundButton icon={VOICE_ICON[voiceMode]} label={`Voz: ${VOICE_LABEL[voiceMode]}`} onClick={cycleVoice} />
-            {resting ? (
+            {!circuit ? (
+              <RoundButton icon="↺" label="Reiniciar" onClick={resetSession} />
+            ) : resting ? (
               <RoundButton icon="▶️" label="Empezar ya" primary disabled={!circuit?.canSkip} onClick={() => circuitAction("skip")} />
             ) : (
               <RoundButton

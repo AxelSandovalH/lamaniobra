@@ -4,7 +4,8 @@ import { HandstandAnalyzer } from "./handstand";
 import { PlankAnalyzer } from "./plank";
 import { PushupAnalyzer } from "./pushup";
 import { RepAnalyzer } from "./rep-analyzer";
-import { DIP, LUNGE, PULLUP, SITUP, SQUAT } from "./specs";
+import { DIP, LUNGE, PIKE_PUSHUP, PULLUP, SITUP, SQUAT, SUMO_SQUAT } from "./specs";
+import { HangAnalyzer } from "./hang";
 import type { ExerciseAnalyzer } from "./types";
 
 interface Entry {
@@ -27,6 +28,9 @@ export const EXERCISE_REGISTRY = {
   dip: entry(DIP.name, "Inicia arriba, con brazos extendidos, en barras o banca.", () => new RepAnalyzer(DIP)),
   situp: entry(SITUP.name, "Inicia acostado boca arriba con las rodillas dobladas.", () => new RepAnalyzer(SITUP)),
   plank: entry("Plancha", "Aguanta al menos 5 s; se califica al terminar.", () => new PlankAnalyzer()),
+  pike: entry(PIKE_PUSHUP.name, "Manos y pies en el piso, cadera arriba formando un triángulo.", () => new RepAnalyzer(PIKE_PUSHUP)),
+  sumo: entry(SUMO_SQUAT.name, "De pie, pies abiertos y puntas hacia afuera.", () => new RepAnalyzer(SUMO_SQUAT)),
+  hang: entry("Colgado en barra", "Cuélgate con brazos extendidos; se califica al bajar.", () => new HangAnalyzer()),
   handstand: entry("Parada de manos", "Sube a vertical; se califica al bajar.", () => new HandstandAnalyzer()),
 };
 

@@ -139,3 +139,32 @@ describe("fitPose (tarjeta de stories)", () => {
     expect(fitPose({ ...pose(false), landmarks: lm }, box).every((p) => p === null)).toBe(true);
   });
 });
+
+describe("routineOptions", () => {
+  it("ofrece exprés, estándar y completa, y la del coach cuando existe", async () => {
+    const { routineOptions } = await import("./builder");
+    const { PUSH_ROUTINE } = await import("../exercises/circuit");
+    const push = routineOptions("push", 1, { push: PUSH_ROUTINE });
+    expect(push.map((o) => o.id)).toEqual(["coach-push", "express", "standard", "full"]);
+    expect(push[1].equipment).toEqual([]);
+    expect(push[1].minutes).toBeLessThan(push[3].minutes);
+    expect(push.every((o) => o.routine.blocks.length > 0)).toBe(true);
+  });
+
+  it("brazo arma bloques con y sin equipo", async () => {
+    const { routineOptions } = await import("./builder");
+    const arms = routineOptions("arms", 2);
+    const express = arms.find((o) => o.id === "express")!;
+    expect(express.routine.blocks.flatMap((b) => b.steps).some((s) => s.name.includes("Dominadas"))).toBe(false);
+    const full = arms.find((o) => o.id === "full")!;
+    expect(full.routine.blocks.map((b) => b.name)).toEqual(["Bíceps", "Tríceps", "Hombro", "Agarre"]);
+  });
+
+  it("el historial guarda las sesiones recientes", () => {
+    const s = summarize("x", [rep(90, 1)], [], true);
+    let p = EMPTY_PROGRESS;
+    for (let i = 0; i < 55; i++) p = applySession(p, s, []).progress;
+    expect(p.history).toHaveLength(50);
+    expect(p.sessions).toBe(55);
+  });
+});
