@@ -42,7 +42,7 @@ export interface Routine {
 }
 
 /** Paso sin detección: muestra la meta y espera el botón "Terminar serie". */
-class ManualAnalyzer implements ExerciseAnalyzer {
+export class ManualAnalyzer implements ExerciseAnalyzer {
   readonly id = "manual";
   readonly name = "Manual";
   readonly reps: RepResult[] = [];

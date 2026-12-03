@@ -2,14 +2,33 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PoseLandmarker } from "@mediapipe/tasks-vision";
+import type { Landmark } from "@/lib/pose/landmarks";
 import { createPoseLandmarker } from "@/lib/pose/landmarker";
 import { drawPose } from "@/lib/pose/draw";
 import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 import type { Cue, RepResult } from "@/lib/exercises/types";
-import { CircuitAnalyzer, setsToCsv, type CircuitSet, type CircuitView } from "@/lib/exercises/circuit";
+import { CircuitAnalyzer, setsToCsv, type CircuitSet, type CircuitView, type Routine } from "@/lib/exercises/circuit";
+import { MEDAL_INFO, medalFor, scoreXp } from "@/lib/training/game";
+import type { BestPose } from "@/lib/training/share";
+
+export interface TrainerResult {
+  reps: RepResult[];
+  sets: CircuitSet[];
+  /** true si terminó la rutina completa. */
+  completed: boolean;
+  /** Pose del punto clave de la mejor repetición (para la tarjeta de stories). */
+  bestPose: BestPose | null;
+}
 
 type Status = "loading" | "ready" | "error";
 type Mode = "idle" | "camera" | "video";
+type Facing = "user" | "environment";
+/** live = conteo + correcciones en vivo; count = solo conteo y errores al terminar. */
+type VoiceMode = "live" | "count" | "off";
+const VOICE_LABEL: Record<VoiceMode, string> = { live: "en vivo", count: "solo conteo", off: "apagada" };
+/** No repetir la misma corrección antes de esto, ni hablar encima de otro aviso. */
+const LIVE_REPEAT_MS = 5000;
+const LIVE_GAP_MS = 1800;
 
 interface Hud {
   inPosition: boolean;
@@ -48,7 +67,22 @@ function speak(text: string) {
   window.speechSynthesis.speak(u);
 }
 
-export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
+export default function Trainer({
+  exerciseId,
+  plan,
+  onFinish,
+}: {
+  exerciseId: ExerciseId;
+  /** Rutina armada a la medida (pantallas de selección). Activa XP, combos y medallas. */
+  plan?: Routine;
+  onFinish?: (r: TrainerResult) => void;
+}) {
+  const gamify = !!plan;
+  const onFinishRef = useRef(onFinish);
+  const finishedRef = useRef(false);
+  /** Punto clave de la repetición en curso (menor ángulo principal) y la mejor de la sesión. */
+  const peakRef = useRef<{ key: number; landmarks: Landmark[] } | null>(null);
+  const bestPoseRef = useRef<BestPose | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const landmarkerRef = useRef<PoseLandmarker | null>(null);
@@ -57,21 +91,31 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   const objectUrlRef = useRef<string | null>(null);
   const modeRef = useRef<Mode>("idle");
   const voiceRef = useRef(true);
+  /** Correcciones habladas mientras haces el ejercicio (no solo al terminar la repetición). */
+  const liveVoiceRef = useRef(true);
+  const lastLiveRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
+  const lastSpokeRef = useRef(0);
+  const facingRef = useRef<Facing>("user");
 
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("idle");
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [reps, setReps] = useState<RepResult[]>([]);
-  const [voice, setVoice] = useState(true);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>("live");
+  const [facing, setFacing] = useState<Facing>("user");
   const [sets, setSets] = useState<CircuitSet[]>([]);
 
   // Un analizador nuevo por ejercicio; el ciclo de detección (más abajo) lo lee vía
   // analyzerRef, sincronizado en un efecto aparte para no tocar refs durante el render.
-  const analyzer = useMemo(() => EXERCISE_REGISTRY[exerciseId].create(), [exerciseId]);
+  const analyzer = useMemo(
+    () => (plan ? new CircuitAnalyzer(plan) : EXERCISE_REGISTRY[exerciseId].create()),
+    [exerciseId, plan],
+  );
   useEffect(() => {
     analyzerRef.current = analyzer;
-  }, [analyzer]);
+    onFinishRef.current = onFinish;
+  }, [analyzer, onFinish]);
   const routine = analyzer instanceof CircuitAnalyzer ? analyzer.routine : null;
   const maxSets = routine ? Math.max(...routine.blocks.map((b) => b.sets)) : 0;
 
@@ -115,9 +159,27 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
         const ctx = cv.getContext("2d");
         if (ctx) drawPose(ctx, pts, frame);
 
+        if (pts && frame?.engaged) {
+          const key = Object.values(frame.angles)[0] ?? 0;
+          if (!peakRef.current || key < peakRef.current.key) {
+            peakRef.current = { key, landmarks: pts.map((p) => ({ ...p })) };
+          }
+        }
         const say: string[] = [];
         if (frame?.completedRep) {
           const rep = frame.completedRep;
+          const landmarks = peakRef.current?.landmarks ?? pts?.map((p) => ({ ...p }));
+          peakRef.current = null;
+          if (landmarks && (!bestPoseRef.current || rep.score >= bestPoseRef.current.score)) {
+            bestPoseRef.current = {
+              landmarks,
+              width: v.videoWidth,
+              height: v.videoHeight,
+              mirrored: modeRef.current === "camera" && facingRef.current === "user",
+              name: rep.exerciseName ?? an.name,
+              score: rep.score,
+            };
+          }
           setReps([...an.reps]);
           const prev = an.reps.at(-2);
           // En automático anuncia el ejercicio al cambiar (en circuito ya lo anuncia el circuito).
@@ -125,12 +187,41 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
             !frame.circuit && rep.exerciseName && prev?.exerciseId !== rep.exerciseId ? `${rep.exerciseName}. ` : "";
           const count = rep.kind === "hold" ? `${Math.round(rep.durationMs / 1000)} segundos` : `${rep.index}`;
           say.push(intro + (rep.faults.length && !frame.announce ? `${count}. ${rep.faults[0]}` : count));
+          if (onFinishRef.current) {
+            const { combo } = scoreXp(an.reps);
+            if (combo === 5) say.push("¡Combo por 2!");
+            else if (combo === 10) say.push("¡Combo por 3!");
+          }
         }
         if (frame?.announce) {
           say.push(frame.announce);
           if (an instanceof CircuitAnalyzer) setSets([...an.sets]);
         }
-        if (voiceRef.current && say.length) speak(say.join(". "));
+        if (voiceRef.current && say.length) {
+          speak(say.join(". "));
+          lastSpokeRef.current = ts;
+        } else if (voiceRef.current && liveVoiceRef.current && frame?.engaged && frame.inPosition) {
+          // Corrección en vivo: la más grave del cuadro, sin interrumpir ni repetir de más.
+          const cue = frame.cues.find((c) => c.level === "bad") ?? frame.cues.find((c) => c.level === "warn");
+          const busy = typeof window !== "undefined" && window.speechSynthesis?.speaking;
+          const last = lastLiveRef.current;
+          if (
+            cue &&
+            !busy &&
+            ts - lastSpokeRef.current > LIVE_GAP_MS &&
+            (cue.text !== last.text || ts - last.at > LIVE_REPEAT_MS)
+          ) {
+            speak(cue.text);
+            lastLiveRef.current = { text: cue.text, at: ts };
+            lastSpokeRef.current = ts;
+          }
+        }
+        if (frame?.circuit?.phase === "done" && !finishedRef.current && an instanceof CircuitAnalyzer) {
+          finishedRef.current = true;
+          const result = { reps: [...an.reps], sets: [...an.sets], completed: true, bestPose: bestPoseRef.current };
+          // Deja escuchar el cierre antes de cambiar de pantalla.
+          setTimeout(() => onFinishRef.current?.(result), 2500);
+        }
         if (ts - lastHud > 100) {
           lastHud = ts;
           setHud(
@@ -183,6 +274,8 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
 
   const resetSession = () => {
     analyzerRef.current?.reset();
+    peakRef.current = null;
+    bestPoseRef.current = null;
     setReps([]);
     setSets([]);
     setHud(EMPTY_HUD);
@@ -212,15 +305,20 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     }
   };
 
-  const startCamera = async () => {
+  /** Abre la cámara pedida. La trasera sirve para dejar el celular lejos, apuntando al alumno. */
+  const openCamera = async (want: Facing) => {
     setError(null);
     stopSources();
-    resetSession();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: want } },
         audio: false,
       });
+      // El navegador puede ignorar la preferencia (laptop con una sola cámara).
+      const got = stream.getVideoTracks()[0]?.getSettings().facingMode;
+      const actual: Facing = got === "environment" ? "environment" : got === "user" ? "user" : want;
+      facingRef.current = actual;
+      setFacing(actual);
       streamRef.current = stream;
       const v = videoRef.current!;
       v.srcObject = stream;
@@ -232,6 +330,14 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
       changeMode("idle");
     }
   };
+
+  const startCamera = async () => {
+    resetSession();
+    await openCamera(facingRef.current);
+  };
+
+  /** Cambia de cámara sin perder el conteo ni la rutina en curso. */
+  const switchCamera = () => openCamera(facingRef.current === "user" ? "environment" : "user");
 
   const loadVideo = async (file: File) => {
     setError(null);
@@ -283,6 +389,17 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     URL.revokeObjectURL(a.href);
   };
 
+  const endWorkout = () => {
+    const an = analyzerRef.current;
+    finishHold();
+    stopSources();
+    changeMode("idle");
+    if (an instanceof CircuitAnalyzer && !finishedRef.current) {
+      finishedRef.current = true;
+      onFinish?.({ reps: [...an.reps], sets: [...an.sets], completed: false, bestPose: bestPoseRef.current });
+    }
+  };
+
   const stop = () => {
     finishHold();
     stopSources();
@@ -290,9 +407,12 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     setHud(EMPTY_HUD);
   };
 
-  const toggleVoice = () => {
-    voiceRef.current = !voiceRef.current;
-    setVoice(voiceRef.current);
+  const cycleVoice = () => {
+    const next: VoiceMode = voiceMode === "live" ? "count" : voiceMode === "count" ? "off" : "live";
+    voiceRef.current = next !== "off";
+    liveVoiceRef.current = next === "live";
+    if (next === "off" && typeof window !== "undefined") window.speechSynthesis?.cancel();
+    setVoiceMode(next);
   };
 
   const avg = reps.length ? Math.round(reps.reduce((a, r) => a + r.score, 0) / reps.length) : null;
@@ -312,6 +432,9 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   }
   const detected = hud.detected;
   const circuit = hud.circuit;
+  const game = gamify ? scoreXp(reps) : null;
+  const lastSet = sets.at(-1);
+  const lastMedal = lastSet ? medalFor(lastSet.score) : null;
   const shownCount = circuit ? circuit.count : detected ? (byExercise.get(detected.id)?.count ?? 0) : reps.length;
   const topFaults = [...faultCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
 
@@ -320,7 +443,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
       {/* Escenario de video */}
       <section className="flex flex-col gap-3">
         <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
-          <div className={`absolute inset-0 ${mode === "camera" ? "-scale-x-100" : ""}`}>
+          <div className={`absolute inset-0 ${mode === "camera" && facing === "user" ? "-scale-x-100" : ""}`}>
             <video
               ref={videoRef}
               className="absolute inset-0 h-full w-full object-contain"
@@ -343,6 +466,24 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
             </div>
           )}
 
+          {mode !== "idle" && game && (
+            <div className="pointer-events-none absolute bottom-3 left-3 flex items-end gap-3">
+              <div className="rounded-xl bg-black/60 px-4 py-2 backdrop-blur">
+                <div className="text-xs uppercase tracking-wider text-zinc-400">XP</div>
+                <div className="text-2xl font-bold tabular-nums text-lime-400">⚡ {game.xp}</div>
+              </div>
+              {game.combo >= 2 && (
+                <div
+                  key={game.combo}
+                  className="animate-[pulse_0.6s_ease-out_1] rounded-xl bg-amber-400/90 px-4 py-2 text-black"
+                >
+                  <div className="text-xs font-semibold uppercase tracking-wider">Combo {game.combo}</div>
+                  <div className="text-2xl font-black">×{game.multiplier}</div>
+                </div>
+              )}
+            </div>
+          )}
+
           {mode !== "idle" && circuit && (
             <div className="pointer-events-none absolute right-3 top-3 max-w-[60%] rounded-xl bg-black/60 px-4 py-2 text-right backdrop-blur">
               <div className="text-xs uppercase tracking-wider text-zinc-400">
@@ -358,6 +499,17 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               )}
               {circuit.phase === "rest" && (
                 <>
+                  {gamify && lastSet && (
+                    <div className="mb-1 text-sm">
+                      {lastMedal ? (
+                        <span className="font-semibold">
+                          {MEDAL_INFO[lastMedal].emoji} {MEDAL_INFO[lastMedal].label} · {lastSet.score}
+                        </span>
+                      ) : (
+                        <span className="text-zinc-400">Serie lista{lastSet.score !== null ? ` · ${lastSet.score}` : ""}</span>
+                      )}
+                    </div>
+                  )}
                   <div className="text-sm text-zinc-400">Descanso</div>
                   <div className="text-5xl font-bold tabular-nums">{clock(circuit.restLeftMs ?? 0)}</div>
                   <div className="text-sm text-zinc-300">
@@ -409,6 +561,11 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               }}
             />
           </label>
+          {onFinish && (mode !== "idle" || reps.length > 0) && (
+            <button onClick={endWorkout} className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5">
+              Terminar entrenamiento
+            </button>
+          )}
           {mode !== "idle" && (
             <>
               {circuit?.phase === "work" && (
@@ -442,12 +599,21 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               </button>
             </>
           )}
+          {mode === "camera" && (
+            <button
+              onClick={switchCamera}
+              className="rounded-lg border border-white/15 px-3 py-2 text-sm hover:bg-white/5"
+              title="Cambiar entre cámara frontal y trasera"
+            >
+              🔄 {facing === "user" ? "Usar trasera" : "Usar frontal"}
+            </button>
+          )}
           <button
-            onClick={toggleVoice}
+            onClick={cycleVoice}
             className="ml-auto rounded-lg border border-white/15 px-3 py-2 text-sm hover:bg-white/5"
-            aria-pressed={voice}
+            title="En vivo: te corrige mientras te mueves · Solo conteo · Apagada"
           >
-            Voz: {voice ? "activada" : "apagada"}
+            🔊 Voz: {VOICE_LABEL[voiceMode]}
           </button>
         </div>
         {error && <p className="text-sm text-red-400">{error}</p>}
