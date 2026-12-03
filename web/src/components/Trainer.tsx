@@ -67,12 +67,48 @@ function speak(text: string) {
   window.speechSynthesis.speak(u);
 }
 
+/** Botón redondo grande con ícono (pantalla completa). */
+function RoundButton({
+  icon,
+  label,
+  onClick,
+  primary,
+  disabled,
+}: {
+  icon: string;
+  label: string;
+  onClick: () => void;
+  primary?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className="flex flex-col items-center gap-1 disabled:opacity-40">
+      <span
+        className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl shadow-lg transition active:scale-95 ${
+          primary ? "bg-lime-400 text-black" : "bg-black/60 backdrop-blur"
+        }`}
+      >
+        {icon}
+      </span>
+      <span className="text-xs font-semibold text-white drop-shadow">{label}</span>
+    </button>
+  );
+}
+
+const VOICE_ICON: Record<VoiceMode, string> = { live: "🗣️", count: "🔢", off: "🔇" };
+
 export default function Trainer({
   exerciseId,
   plan,
   onFinish,
+  immersive = false,
+  onExit,
 }: {
   exerciseId: ExerciseId;
+  /** Pantalla completa fija: video de fondo, info y notas encima, botones grandes abajo. */
+  immersive?: boolean;
+  /** Salir sin guardar (solo en pantalla completa). */
+  onExit?: () => void;
   /** Rutina armada a la medida (pantallas de selección). Activa XP, combos y medallas. */
   plan?: Routine;
   onFinish?: (r: TrainerResult) => void;
@@ -331,9 +367,9 @@ export default function Trainer({
     }
   };
 
-  const startCamera = async () => {
+  const startCamera = async (want: Facing = facingRef.current) => {
     resetSession();
-    await openCamera(facingRef.current);
+    await openCamera(want);
   };
 
   /** Cambia de cámara sin perder el conteo ni la rutina en curso. */
@@ -438,6 +474,158 @@ export default function Trainer({
   const shownCount = circuit ? circuit.count : detected ? (byExercise.get(detected.id)?.count ?? 0) : reps.length;
   const topFaults = [...faultCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
 
+  if (immersive) {
+    const resting = circuit?.phase === "rest";
+    const holding = hud.holdMs !== undefined;
+    const notes = hud.cues.slice(0, 2);
+    return (
+      <div className="fixed inset-0 z-50 overflow-hidden bg-black text-white">
+        <div className={`absolute inset-0 ${mode === "camera" && facing === "user" ? "-scale-x-100" : ""}`}>
+          <video ref={videoRef} className="absolute inset-0 h-full w-full object-contain" playsInline muted onSeeking={resetSession} />
+          <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
+        </div>
+
+        {/* Arriba: ejercicio y meta */}
+        <div className="absolute inset-x-0 top-0 flex items-start gap-3 bg-gradient-to-b from-black/80 to-transparent p-4 pb-10">
+          <div className="min-w-0 flex-1">
+            {circuit && (
+              <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                {circuit.blocks > 1 && `${circuit.blockName} · `}
+                {circuit.setLabel} {circuit.round}/{circuit.rounds}
+                {circuit.steps > 1 && ` · ${circuit.step}/${circuit.steps}`}
+              </div>
+            )}
+            {circuit && !resting && circuit.phase !== "done" && (
+              <>
+                <div className="truncate text-2xl font-black text-lime-400">{circuit.name}</div>
+                <div className="text-sm text-zinc-200">🎯 {circuit.target}</div>
+              </>
+            )}
+          </div>
+          {game && mode !== "idle" && (
+            <div className="rounded-2xl bg-black/60 px-3 py-1 text-right backdrop-blur">
+              <div className="text-lg font-black tabular-nums text-lime-400">⚡{game.xp}</div>
+              {game.combo >= 2 && <div className="text-sm font-bold text-amber-300">🔥 ×{game.multiplier}</div>}
+            </div>
+          )}
+          {onExit && (
+            <button
+              type="button"
+              onClick={() => {
+                if (reps.length === 0 || confirm("¿Salir sin guardar este entrenamiento?")) {
+                  stopSources();
+                  changeMode("idle");
+                  onExit();
+                }
+              }}
+              aria-label="Salir"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-xl backdrop-blur"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Notas en vivo */}
+        {mode !== "idle" && !resting && notes.length > 0 && (
+          <div className="pointer-events-none absolute inset-x-4 top-32 flex flex-col items-center gap-2">
+            {notes.map((c) => (
+              <div key={c.text} className={`rounded-2xl border px-4 py-2 text-center text-lg font-bold backdrop-blur ${CUE_STYLE[c.level]}`}>
+                {c.text}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Contador grande */}
+        {mode !== "idle" && !resting && circuit?.phase !== "done" && !circuit?.manual && (
+          <div className="pointer-events-none absolute bottom-32 left-4 rounded-3xl bg-black/55 px-5 py-2 backdrop-blur">
+            <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">{holding ? "Tiempo" : "Reps"}</div>
+            <div className="text-7xl font-black tabular-nums leading-none">
+              {holding ? `${((hud.holdMs ?? 0) / 1000).toFixed(0)}s` : shownCount}
+            </div>
+          </div>
+        )}
+
+        {/* Descanso */}
+        {mode !== "idle" && resting && circuit && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center">
+            {gamify && lastSet && (
+              <div className="text-2xl font-bold">
+                {lastMedal ? `${MEDAL_INFO[lastMedal].emoji} ${MEDAL_INFO[lastMedal].label}` : "✅ Serie lista"}
+                {lastSet.score !== null && <span className="text-zinc-400"> · {lastSet.score}</span>}
+              </div>
+            )}
+            <div className="text-sm font-semibold uppercase tracking-widest text-zinc-400">Descanso</div>
+            <div className="text-8xl font-black tabular-nums">{clock(circuit.restLeftMs ?? 0)}</div>
+            <div className="text-lg text-zinc-300">Sigue</div>
+            <div className="text-3xl font-black text-lime-400">{circuit.next?.name}</div>
+            <div className="text-zinc-300">{circuit.next?.target}</div>
+          </div>
+        )}
+
+        {circuit?.phase === "done" && mode !== "idle" && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-4xl font-black">🏆 ¡Terminaste!</div>
+        )}
+
+        {/* Antes de abrir la cámara */}
+        {mode === "idle" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 p-6 text-center">
+            {status === "loading" && <p className="animate-pulse text-xl text-zinc-300">Preparando la detección…</p>}
+            {status === "error" && <p className="text-red-400">No se pudo cargar el modelo.</p>}
+            {status === "ready" && (
+              <>
+                <p className="text-2xl font-black">¿Con qué cámara?</p>
+                <p className="text-zinc-400">Celular a 2–3 m, viendo tu perfil, cuerpo completo</p>
+                <div className="grid w-full max-w-md grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => startCamera("user")}
+                    className="flex flex-col items-center gap-2 rounded-3xl border-2 border-white/10 bg-zinc-900/80 py-8 active:scale-95"
+                  >
+                    <span className="text-5xl">🤳</span>
+                    <span className="text-lg font-bold">Frontal</span>
+                    <span className="text-xs text-zinc-400">Te ves en pantalla</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => startCamera("environment")}
+                    className="flex flex-col items-center gap-2 rounded-3xl border-2 border-white/10 bg-zinc-900/80 py-8 active:scale-95"
+                  >
+                    <span className="text-5xl">📷</span>
+                    <span className="text-lg font-bold">Trasera</span>
+                    <span className="text-xs text-zinc-400">Mejor calidad</span>
+                  </button>
+                </div>
+              </>
+            )}
+            {error && <p className="text-sm text-red-400">{error}</p>}
+          </div>
+        )}
+
+        {/* Botones */}
+        {mode !== "idle" && (
+          <div className="absolute inset-x-0 bottom-0 flex items-end justify-around bg-gradient-to-t from-black/80 to-transparent px-4 pb-6 pt-10">
+            <RoundButton icon="🔄" label="Cámara" onClick={switchCamera} />
+            <RoundButton icon={VOICE_ICON[voiceMode]} label={`Voz: ${VOICE_LABEL[voiceMode]}`} onClick={cycleVoice} />
+            {resting ? (
+              <RoundButton icon="▶️" label="Empezar ya" primary disabled={!circuit?.canSkip} onClick={() => circuitAction("skip")} />
+            ) : (
+              <RoundButton
+                icon="✅"
+                label="Terminé serie"
+                primary
+                disabled={circuit?.phase !== "work"}
+                onClick={() => circuitAction("end")}
+              />
+            )}
+            {onFinish && <RoundButton icon="🏁" label="Terminar" onClick={endWorkout} />}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       {/* Escenario de video */}
@@ -540,7 +728,7 @@ export default function Trainer({
 
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={startCamera}
+            onClick={() => startCamera()}
             disabled={status !== "ready"}
             className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black transition hover:bg-lime-300 disabled:opacity-40"
           >

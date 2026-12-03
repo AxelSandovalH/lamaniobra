@@ -82,24 +82,24 @@ function Option({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-3xl border-2 p-4 text-center transition active:scale-[0.98] ${
+      className={`flex h-full min-h-0 flex-col items-center justify-center gap-1 rounded-3xl border-2 p-3 text-center transition active:scale-[0.98] ${
         selected
           ? "border-lime-400 bg-lime-400/15 text-white"
           : "border-white/10 bg-zinc-900/70 text-zinc-100 hover:border-white/30 hover:bg-zinc-800/70"
       }`}
     >
-      {emoji && <span className="text-4xl sm:text-5xl">{emoji}</span>}
-      <span className="text-xl font-bold sm:text-2xl">{title}</span>
-      {hint && <span className="text-sm text-zinc-400">{hint}</span>}
+      {emoji && <span className="text-5xl sm:text-6xl">{emoji}</span>}
+      <span className="text-xl font-black leading-tight sm:text-2xl">{title}</span>
+      {hint && <span className="text-xs leading-tight text-zinc-400 sm:text-sm">{hint}</span>}
     </button>
   );
 }
 
 function Question({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col gap-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="text-center">
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
+        <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">{title}</h1>
         {subtitle && <p className="mt-2 text-zinc-400">{subtitle}</p>}
       </div>
       {children}
@@ -188,18 +188,7 @@ export default function Entrenar() {
 
   if (screen === "training" && routine) {
     return (
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 sm:px-6">
-        <header className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-400">
-              {FOCUS_INFO[focus].emoji} {routine.name}
-            </p>
-            <h1 className="text-xl font-bold">Abre la cámara y sigue la voz</h1>
-          </div>
-          <span className="rounded-full bg-zinc-900 px-3 py-1 text-sm text-zinc-300">⚡ {progress.totalXp} XP total</span>
-        </header>
-        <Trainer exerciseId="circuit" plan={routine} onFinish={onFinish} />
-      </main>
+      <Trainer exerciseId="circuit" plan={routine} onFinish={onFinish} immersive onExit={() => setScreen("summary")} />
     );
   }
 
@@ -208,7 +197,7 @@ export default function Entrenar() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+    <main className="mx-auto flex h-dvh w-full max-w-3xl flex-col gap-4 overflow-hidden px-4 py-4 sm:px-6">
       <header className="flex items-center gap-3">
         {stepIndex > 0 ? (
           <button onClick={back} className="rounded-full border border-white/15 px-3 py-1 text-lg" aria-label="Regresar">
@@ -230,7 +219,7 @@ export default function Entrenar() {
 
       {screen === "focus" && (
         <Question title="¿Qué vas a entrenar hoy?">
-          <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
             {(Object.keys(FOCUS_INFO) as Focus[]).map((f) => (
               <Option
                 key={f}
@@ -268,7 +257,7 @@ export default function Entrenar() {
 
       {screen === "equipment" && (
         <Question title="¿Qué equipo tienes?" subtitle="Elige todo lo que tengas a la mano">
-          <div className="grid flex-1 grid-cols-2 gap-3">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-3">
             {(
               [
                 ["bar", "🏋️", "Barra", "Para dominadas y colgado"],
@@ -304,7 +293,7 @@ export default function Entrenar() {
 
       {screen === "minutes" && (
         <Question title="¿Cuánto tiempo tienes?">
-          <div className="grid flex-1 grid-cols-2 gap-3">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-3">
             {([15, 30, 45, 60] as Minutes[]).map((n) => (
               <Option
                 key={n}
@@ -324,7 +313,7 @@ export default function Entrenar() {
 
       {screen === "level" && (
         <Question title={LEVEL_QUESTION[focus].question} subtitle="Con buena técnica, sin descansar">
-          <div className="grid flex-1 grid-cols-2 gap-3">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-2 gap-3">
             {LEVEL_QUESTION[focus].options.map((label, i) => (
               <Option
                 key={label}
@@ -343,7 +332,7 @@ export default function Entrenar() {
 
       {screen === "energy" && (
         <Question title="¿Cómo te sientes hoy?" subtitle="Ajustamos el volumen a tu energía">
-          <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-3">
             {(
               [
                 [-1, "😴", "Cansado", "−20 % de volumen"],
@@ -398,46 +387,54 @@ function Summary({ routine, focus, onStart, onEdit }: { routine: Routine; focus:
               <div className="text-xs text-zinc-400">XP por técnica</div>
             </div>
           </div>
-          <ol className="flex flex-1 flex-col gap-3">
+          <ol className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
             {routine.blocks.map((b, i) => (
-              <li key={i} className="rounded-2xl border border-white/10 bg-zinc-900/70 p-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-lg font-bold">
-                    {routine.blocks.length > 1 ? `${i + 1}. ${b.name}` : b.name}
-                  </span>
-                  <span className="text-sm text-zinc-400">
-                    {b.sets} {b.setLabel === "Vuelta" ? "vueltas" : "series"} · descanso {Math.round(b.restMs / 1000)} s
-                  </span>
+              <li key={i} className="flex min-h-0 flex-1 items-center gap-3 rounded-2xl border border-white/10 bg-zinc-900/70 px-4 py-2">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-400 text-xl font-black text-black">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-lg font-black">{b.name}</span>
+                    <span className="shrink-0 text-sm font-semibold text-lime-400">
+                      {b.sets}× · ⏱ {Math.round(b.restMs / 1000)}s
+                    </span>
+                  </div>
+                  <div className="truncate text-sm text-zinc-300">{b.steps.map((s) => s.name).join(" · ")}</div>
+                  <div className="truncate text-xs text-zinc-500">{b.steps.map((s) => s.target).join(" · ")}</div>
                 </div>
-                <ul className="mt-2 space-y-1 text-sm">
-                  {b.steps.map((s) => (
-                    <li key={s.id} className="flex justify-between gap-3">
-                      <span>{s.name}</span>
-                      <span className="text-right text-zinc-400">{s.target}</span>
-                    </li>
-                  ))}
-                </ul>
               </li>
             ))}
           </ol>
-          <div className="rounded-2xl bg-zinc-900/70 p-3 text-sm text-zinc-400">
-            Repetición limpia (90+) = 20 XP · 5 limpias seguidas = combo ×2 · 10 = ×3 · medalla por serie
-          </div>
         </>
       )}
       <div className="grid grid-cols-[auto_1fr] gap-3">
-        <button onClick={onEdit} className="rounded-2xl border border-white/15 px-5 py-4 text-zinc-300 hover:bg-white/5">
-          Cambiar
+        <button onClick={onEdit} className="rounded-2xl border border-white/15 px-5 py-4 text-2xl hover:bg-white/5" aria-label="Cambiar">
+          ✏️
         </button>
         <button
           onClick={onStart}
           disabled={empty}
           className="rounded-2xl bg-lime-400 py-4 text-2xl font-black text-black hover:bg-lime-300 disabled:opacity-40"
         >
-          ¡Empezar!
+          ▶ ¡Empezar!
         </button>
       </div>
     </Question>
+  );
+}
+
+const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+function Stat({ value, label, d }: { value: string | number; label: string; d?: number | null }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-3xl bg-zinc-900 py-3">
+      <div className="text-4xl font-black tabular-nums">{value}</div>
+      <div className="text-xs text-zinc-400">{label}</div>
+      {d !== null && d !== undefined && d !== 0 && (
+        <div className={d > 0 ? "text-sm font-bold text-emerald-400" : "text-sm font-bold text-red-400"}>{sign(d)}</div>
+      )}
+    </div>
   );
 }
 
@@ -447,81 +444,104 @@ function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () => void
   const delta = (a: number | null, b: number | null) => (a === null || b === null ? null : a - b);
   const dReps = p ? delta(s.reps, p.reps) : null;
   const dScore = p ? delta(s.avgScore, p.avgScore) : null;
-  const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+  const pages = ["resumen", ...(r.records.length || r.challenge ? ["logros"] : []), "compartir"] as const;
+  const [page, setPage] = useState(0);
+  const current = pages[page];
+  const lastPage = page === pages.length - 1;
+
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col gap-5 px-4 py-8 sm:px-6">
-      <div className="text-center">
-        <p className="text-5xl">{s.completed ? "🏆" : "💪"}</p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight">{s.completed ? "¡Rutina completa!" : "¡Buen trabajo!"}</h1>
-        <p className="mt-3 text-6xl font-black text-lime-400">+{s.xp} XP</p>
-        <p className="text-sm text-zinc-400">Total acumulado: ⚡ {r.totalXp}</p>
-      </div>
+    <main className="mx-auto flex h-dvh w-full max-w-3xl flex-col gap-4 overflow-hidden px-4 py-4 sm:px-6">
+      <header className="flex items-center gap-3">
+        {page > 0 ? (
+          <button onClick={() => setPage(page - 1)} className="rounded-full border border-white/15 px-3 py-1 text-lg" aria-label="Regresar">
+            ←
+          </button>
+        ) : (
+          <span className="w-10" />
+        )}
+        <div className="flex flex-1 justify-center gap-2">
+          {pages.map((x, i) => (
+            <span key={x} className={`h-2 rounded-full transition-all ${i === page ? "w-8 bg-lime-400" : "w-2 bg-zinc-700"}`} />
+          ))}
+        </div>
+        <span className="rounded-full bg-zinc-900 px-3 py-1 text-sm text-zinc-300">⚡ {r.totalXp}</span>
+      </header>
 
-      <div className="grid grid-cols-3 gap-3 text-center">
-        {(["oro", "plata", "bronce"] as Medal[]).map((m) => (
-          <div key={m} className="rounded-2xl bg-zinc-900 py-4">
-            <div className="text-4xl">{MEDAL_INFO[m].emoji}</div>
-            <div className="text-2xl font-black">×{s.medals[m]}</div>
+      {current === "resumen" && (
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
+          <div className="text-center">
+            <p className="text-7xl">{s.completed ? "🏆" : "💪"}</p>
+            <h1 className="mt-1 text-4xl font-black tracking-tight">{s.completed ? "¡Rutina completa!" : "¡Buen trabajo!"}</h1>
+            <p className="mt-2 text-7xl font-black text-lime-400">+{s.xp}</p>
+            <p className="text-lg font-bold text-lime-400">XP</p>
           </div>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-3 gap-3 text-center">
-        <div className="rounded-2xl bg-zinc-900 py-3">
-          <div className="text-2xl font-black">{s.reps}</div>
-          <div className="text-xs text-zinc-400">repeticiones</div>
-          {dReps !== null && dReps !== 0 && (
-            <div className={dReps > 0 ? "text-sm text-emerald-400" : "text-sm text-red-400"}>{sign(dReps)}</div>
-          )}
-        </div>
-        <div className="rounded-2xl bg-zinc-900 py-3">
-          <div className="text-2xl font-black">{s.avgScore ?? "—"}</div>
-          <div className="text-xs text-zinc-400">técnica</div>
-          {dScore !== null && dScore !== 0 && (
-            <div className={dScore > 0 ? "text-sm text-emerald-400" : "text-sm text-red-400"}>{sign(dScore)}</div>
-          )}
-        </div>
-        <div className="rounded-2xl bg-zinc-900 py-3">
-          <div className="text-2xl font-black">{s.maxCombo}</div>
-          <div className="text-xs text-zinc-400">mejor combo</div>
-        </div>
-      </div>
-
-      {r.records.length > 0 && (
-        <div className="rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
-          <h2 className="mb-2 font-bold">🎉 ¡Nuevos récords!</h2>
-          <ul className="space-y-1 text-sm">
-            {r.records.map((x) => (
-              <li key={`${x.name}-${x.what}`} className="flex justify-between gap-3">
-                <span>
-                  {x.name}: {x.what.toLowerCase()}
-                </span>
-                <span className="tabular-nums text-zinc-300">
-                  {x.before} → <b className="text-amber-300">{x.now}</b>
-                </span>
-              </li>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            {(["oro", "plata", "bronce"] as Medal[]).map((m) => (
+              <div key={m} className="rounded-3xl bg-zinc-900 py-3">
+                <div className="text-5xl">{MEDAL_INFO[m].emoji}</div>
+                <div className="text-2xl font-black">×{s.medals[m]}</div>
+              </div>
             ))}
-          </ul>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <Stat value={s.reps} label="repeticiones" d={dReps} />
+            <Stat value={s.avgScore ?? "—"} label="técnica" d={dScore} />
+            <Stat value={`🔥${s.maxCombo}`} label="mejor combo" />
+          </div>
         </div>
       )}
 
-      <SharePanel story={r.story} />
-
-      {r.challenge && (
-        <div className="rounded-2xl border border-lime-400/40 bg-lime-400/10 p-4">
-          <h2 className="font-bold">🎯 Tu reto para la próxima</h2>
-          <p className="mt-1 text-zinc-200">{r.challenge}</p>
+      {current === "logros" && (
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
+          {r.records.length > 0 ? (
+            <div className="rounded-3xl border border-amber-400/40 bg-amber-400/10 p-5">
+              <p className="text-center text-6xl">🎉</p>
+              <h2 className="mb-3 text-center text-2xl font-black">¡Nuevos récords!</h2>
+              <ul className="space-y-2">
+                {r.records.slice(0, 4).map((x) => (
+                  <li key={`${x.name}-${x.what}`} className="flex items-center justify-between gap-3 text-base">
+                    <span className="min-w-0 truncate">
+                      {x.name}: {x.what.toLowerCase()}
+                    </span>
+                    <span className="shrink-0 tabular-nums text-zinc-300">
+                      {x.before} → <b className="text-xl text-amber-300">{x.now}</b>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {r.challenge && (
+            <div className="rounded-3xl border border-lime-400/40 bg-lime-400/10 p-5 text-center">
+              <p className="text-6xl">🎯</p>
+              <h2 className="text-2xl font-black">Tu reto para la próxima</h2>
+              <p className="mt-2 text-lg text-zinc-200">{r.challenge}</p>
+            </div>
+          )}
         </div>
       )}
 
-      <div className="mt-auto grid grid-cols-2 gap-3">
-        <button onClick={onHome} className="rounded-2xl border border-white/15 py-4 text-lg hover:bg-white/5">
-          Otro entrenamiento
+      {current === "compartir" && <SharePanel story={r.story} />}
+
+      {lastPage ? (
+        <div className="grid grid-cols-2 gap-3">
+          <button onClick={onHome} className="flex flex-col items-center rounded-2xl border border-white/15 py-3 hover:bg-white/5">
+            <span className="text-2xl">🏠</span>
+            <span className="font-bold">Otro</span>
+          </button>
+          <button onClick={onAgain} className="flex flex-col items-center rounded-2xl bg-lime-400 py-3 text-black hover:bg-lime-300">
+            <span className="text-2xl">🔁</span>
+            <span className="font-bold">Repetir este</span>
+          </button>
+        </div>
+      ) : (
+        <button
+          onClick={() => setPage(page + 1)}
+          className="rounded-2xl bg-lime-400 py-4 text-2xl font-black text-black hover:bg-lime-300"
+        >
+          Siguiente →
         </button>
-        <button onClick={onAgain} className="rounded-2xl bg-lime-400 py-4 text-lg font-bold text-black hover:bg-lime-300">
-          Repetir este
-        </button>
-      </div>
+      )}
     </main>
   );
 }
@@ -566,54 +586,51 @@ function SharePanel({ story }: { story: StoryData }) {
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-zinc-900/70 p-4">
-      <h2 className="mb-3 font-bold">📸 Comparte en tu historia</h2>
-      <div className="flex gap-4">
-        <div
-          className="aspect-[9/16] w-36 shrink-0 overflow-hidden rounded-xl border border-white/10 sm:w-44"
-          style={
-            transparent
-              ? { background: "repeating-conic-gradient(#3f3f46 0% 25%, #27272a 0% 50%) 50% / 16px 16px" }
-              : undefined
-          }
-        >
-          {urls && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={transparent ? urls.clear : urls.solid} alt="Tarjeta para historia" className="h-full w-full" />
-          )}
-        </div>
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-            <button
-              onClick={() => setTransparent(false)}
-              aria-pressed={!transparent}
-              className={`rounded-xl border px-3 py-2 ${!transparent ? "border-lime-400 bg-lime-400/15" : "border-white/15"}`}
-            >
-              Con fondo
-            </button>
-            <button
-              onClick={() => setTransparent(true)}
-              aria-pressed={transparent}
-              className={`rounded-xl border px-3 py-2 ${transparent ? "border-lime-400 bg-lime-400/15" : "border-white/15"}`}
-            >
-              Transparente
-            </button>
-          </div>
-          <p className="text-xs text-zinc-400">
-            {transparent
-              ? "Ponla encima de una foto o video tuyo en la historia."
-              : "Lista para publicar tal cual."}
-          </p>
-          <button
-            onClick={share}
-            disabled={!cards}
-            className="mt-auto rounded-xl bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-400 py-3 font-bold text-white disabled:opacity-40"
-          >
-            Compartir en stories
-          </button>
-          {status && <p className="text-xs text-zinc-300">{status}</p>}
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col items-center gap-3">
+      <h2 className="text-2xl font-black">📸 Comparte en tu historia</h2>
+      <div
+        className="aspect-[9/16] min-h-0 flex-1 overflow-hidden rounded-2xl border border-white/10"
+        style={
+          transparent
+            ? { background: "repeating-conic-gradient(#3f3f46 0% 25%, #27272a 0% 50%) 50% / 16px 16px" }
+            : undefined
+        }
+      >
+        {urls && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={transparent ? urls.clear : urls.solid} alt="Tarjeta para historia" className="h-full w-full" />
+        )}
       </div>
+      <div className="grid w-full grid-cols-[auto_auto_1fr] gap-2">
+        <button
+          onClick={() => setTransparent(false)}
+          aria-pressed={!transparent}
+          aria-label="Con fondo"
+          title="Con fondo"
+          className={`rounded-2xl border-2 px-4 text-2xl ${!transparent ? "border-lime-400 bg-lime-400/15" : "border-white/15"}`}
+        >
+          🖼️
+        </button>
+        <button
+          onClick={() => setTransparent(true)}
+          aria-pressed={transparent}
+          aria-label="Transparente, para poner sobre tu foto"
+          title="Transparente, para poner sobre tu foto"
+          className={`rounded-2xl border-2 px-4 text-2xl ${transparent ? "border-lime-400 bg-lime-400/15" : "border-white/15"}`}
+        >
+          ✨
+        </button>
+        <button
+          onClick={share}
+          disabled={!cards}
+          className="rounded-2xl bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-400 py-3 text-lg font-black text-white disabled:opacity-40"
+        >
+          Compartir en stories
+        </button>
+      </div>
+      <p className="text-xs text-zinc-400">
+        {status ?? (transparent ? "✨ Transparente: ponla sobre tu foto o video" : "🖼️ Con fondo: lista para publicar")}
+      </p>
     </div>
   );
 }
