@@ -1,5 +1,5 @@
 import { AutoAnalyzer } from "./auto";
-import { CircuitAnalyzer } from "./circuit";
+import { CircuitAnalyzer, PUSH_ROUTINE } from "./circuit";
 import { HandstandAnalyzer } from "./handstand";
 import { PlankAnalyzer } from "./plank";
 import { PushupAnalyzer } from "./pushup";
@@ -18,6 +18,7 @@ const entry = (name: string, start: string, create: () => ExerciseAnalyzer): Ent
 
 export const EXERCISE_REGISTRY = {
   circuit: entry("Circuito", "Sigue la voz: te dice el ejercicio, cuenta las repeticiones y controla los descansos.", () => new CircuitAnalyzer()),
+  push: entry("Rutina de empuje", "Sigue la voz: 4 bloques (empuje, pecho, hombro, tríceps) de 4 series con descansos.", () => new CircuitAnalyzer(PUSH_ROUTINE)),
   auto: entry("Automático", "Haz cualquier ejercicio de la lista; lo reconoce y lo cuenta solo.", () => new AutoAnalyzer()),
   pushup: entry("Lagartijas", "Inicia en plancha con brazos extendidos; el conteo arranca solo.", () => new PushupAnalyzer()),
   squat: entry(SQUAT.name, "Inicia de pie, con las piernas estiradas.", () => new RepAnalyzer(SQUAT)),

@@ -6,7 +6,7 @@ import { createPoseLandmarker } from "@/lib/pose/landmarker";
 import { drawPose } from "@/lib/pose/draw";
 import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 import type { Cue, RepResult } from "@/lib/exercises/types";
-import { CIRCUIT, CircuitAnalyzer, setsToCsv, type CircuitSet, type CircuitView } from "@/lib/exercises/circuit";
+import { CircuitAnalyzer, setsToCsv, type CircuitSet, type CircuitView } from "@/lib/exercises/circuit";
 
 type Status = "loading" | "ready" | "error";
 type Mode = "idle" | "camera" | "video";
@@ -33,8 +33,6 @@ function scoreColor(s: number) {
   if (s >= 65) return "text-amber-400";
   return "text-red-400";
 }
-
-const CIRCUIT_ROWS = CIRCUIT.steps;
 
 const clock = (ms: number) => {
   const s = Math.ceil(ms / 1000);
@@ -74,6 +72,8 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   useEffect(() => {
     analyzerRef.current = analyzer;
   }, [analyzer]);
+  const routine = analyzer instanceof CircuitAnalyzer ? analyzer.routine : null;
+  const maxSets = routine ? Math.max(...routine.blocks.map((b) => b.sets)) : 0;
 
   // Limpia los contadores en pantalla al cambiar de ejercicio. Patrón de React para
   // "ajustar estado cuando cambia un prop": https://react.dev/learn/you-might-not-need-an-effect
@@ -278,7 +278,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     const blob = new Blob(["\ufeff" + setsToCsv(sets)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `circuito-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`;
+    a.download = `${routine?.id ?? "rutina"}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -346,7 +346,9 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
           {mode !== "idle" && circuit && (
             <div className="pointer-events-none absolute right-3 top-3 max-w-[60%] rounded-xl bg-black/60 px-4 py-2 text-right backdrop-blur">
               <div className="text-xs uppercase tracking-wider text-zinc-400">
-                Vuelta {circuit.round}/{circuit.rounds} · Ejercicio {circuit.step}/{circuit.steps}
+                {circuit.blocks > 1 && `${circuit.blockName} · `}
+                {circuit.setLabel} {circuit.round}/{circuit.rounds}
+                {circuit.steps > 1 && ` · Ejercicio ${circuit.step}/${circuit.steps}`}
               </div>
               {circuit.phase === "work" && (
                 <>
@@ -363,7 +365,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
                   </div>
                 </>
               )}
-              {circuit.phase === "done" && <div className="text-lg font-semibold text-lime-400">¡Circuito terminado!</div>}
+              {circuit.phase === "done" && <div className="text-lg font-semibold text-lime-400">¡Rutina terminada!</div>}
             </div>
           )}
 
@@ -421,7 +423,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
                 <button
                   onClick={() => circuitAction("skip")}
                   disabled={!circuit.canSkip}
-                  title={circuit.canSkip ? undefined : "Descanso mínimo: 30 s (2:30 al acabar la vuelta)"}
+                  title={circuit.canSkip ? undefined : "Aún no se cumple el descanso mínimo"}
                   className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black hover:bg-lime-300 disabled:opacity-40"
                 >
                   Empezar ya
@@ -429,11 +431,11 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               )}
               <button
                 onClick={() => {
-                  if (exerciseId !== "circuit" || confirm("¿Reiniciar el circuito desde el principio?")) resetSession();
+                  if (!routine || confirm(`¿Reiniciar «${routine.name}» desde el principio?`)) resetSession();
                 }}
                 className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5"
               >
-                {exerciseId === "circuit" ? "Reiniciar circuito" : "Reiniciar conteo"}
+                {routine ? "Reiniciar rutina" : "Reiniciar conteo"}
               </button>
               <button onClick={stop} className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5">
                 Detener
@@ -478,10 +480,10 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
           )}
         </div>
 
-        {exerciseId === "circuit" && (
+        {routine && (
           <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">Circuito</h2>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">{routine.name}</h2>
               {sets.length > 0 && (
                 <button onClick={downloadCsv} className="rounded-lg border border-white/15 px-2 py-1 text-xs hover:bg-white/5">
                   Descargar CSV
@@ -492,39 +494,64 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               <thead>
                 <tr className="text-xs text-zinc-400">
                   <th className="text-left font-normal">Ejercicio</th>
-                  {[1, 2, 3].map((r) => (
-                    <th key={r} className="w-14 text-right font-normal">
-                      V{r}
+                  {Array.from({ length: maxSets }, (_, r) => (
+                    <th key={r} className="w-12 text-right font-normal">
+                      {routine.blocks[0].setLabel[0]}
+                      {r + 1}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {CIRCUIT_ROWS.map((s, i) => (
-                  <tr
-                    key={s.id}
-                    className={circuit?.phase === "work" && circuit.step === i + 1 ? "text-lime-400" : undefined}
-                  >
-                    <td className="py-0.5 pr-2">{s.name}</td>
-                    {[1, 2, 3].map((r) => {
-                      const set = sets.find((x) => x.round === r && x.step === i + 1);
-                      return (
-                        <td key={r} className="text-right tabular-nums" title={set?.faults.join(", ")}>
-                          {set ? (
-                            <span className={set.score === null ? "text-zinc-500" : scoreColor(set.score)}>
-                              {set.holdMs ? `${Math.round(set.holdMs / 1000)}s` : set.reps}
-                            </span>
-                          ) : (
-                            <span className="text-zinc-600">·</span>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                {routine.blocks.flatMap((b, bi) => [
+                  ...(routine.blocks.length > 1
+                    ? [
+                        <tr key={`b${bi}`}>
+                          <td colSpan={maxSets + 1} className="pt-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                            {b.name}
+                          </td>
+                        </tr>,
+                      ]
+                    : []),
+                  ...b.steps.map((s, i) => (
+                    <tr
+                      key={`${bi}-${s.id}`}
+                      className={
+                        circuit?.phase === "work" && circuit.block === bi + 1 && circuit.step === i + 1
+                          ? "text-lime-400"
+                          : undefined
+                      }
+                    >
+                      <td className="py-0.5 pr-2">{s.name}</td>
+                      {Array.from({ length: maxSets }, (_, r) => {
+                        const set = sets.find((x) => x.block === bi + 1 && x.round === r + 1 && x.step === i + 1);
+                        const label = !set
+                          ? null
+                          : set.manual
+                            ? "✓"
+                            : s.holdS !== undefined
+                              ? `${Math.round(set.holdMs / 1000)}s`
+                              : set.holdMs
+                                ? `${set.reps}+${Math.round(set.holdMs / 1000)}s`
+                                : `${set.reps}`;
+                        return (
+                          <td key={r} className="text-right tabular-nums" title={set?.faults.join(", ")}>
+                            {set ? (
+                              <span className={set.score === null ? "text-zinc-500" : scoreColor(set.score)}>{label}</span>
+                            ) : (
+                              <span className="text-zinc-600">{r < b.sets ? "·" : ""}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  )),
+                ])}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-zinc-500">Reps (o segundos) por vuelta; el color es la calificación.</p>
+            <p className="mt-2 text-xs text-zinc-500">
+              Reps (o segundos) por serie; «+Ns» es la isometría abajo. El color es la calificación.
+            </p>
           </div>
         )}
 
@@ -542,7 +569,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               </div>
             </div>
           </div>
-          {byExercise.size > 0 && exerciseId !== "circuit" && (
+          {byExercise.size > 0 && !routine && (
             <ul className="mt-3 space-y-1 text-sm">
               {[...byExercise].map(([id, e]) => (
                 <li key={id} className="flex justify-between">

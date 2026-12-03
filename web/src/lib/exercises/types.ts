@@ -39,6 +39,8 @@ export interface FrameResult {
   engaged?: boolean;
   /** Tiempo del sostén en curso. */
   holdMs?: number;
+  /** Tiempo continuo en la parte baja de la repetición en curso (isometría). */
+  bottomMs?: number;
   /** Ejercicio reconocido en este cuadro (solo modo automático). */
   detected?: { id: string; name: string } | null;
   /** Texto a anunciar por voz (modo circuito). */

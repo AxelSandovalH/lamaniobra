@@ -172,6 +172,51 @@ export const DIP: RepSpec = {
   ],
 };
 
+/** Fondos con isometría abajo en la última repetición: la repetición puede durar más. */
+export const DIP_HOLD: RepSpec = { ...DIP, maxRepMs: 30_000 };
+
+/**
+ * Lagartija pike: manos y pies en el piso, cadera arriba formando un triángulo.
+ * Baja la cabeza hacia adelante hasta 90° de codo; carga en hombros.
+ */
+export const PIKE_PUSHUP: RepSpec = {
+  id: "pike-pushup",
+  name: "Lagartija pike",
+  cycle: { rest: 150, start: 140, count: 115 },
+  shallow: "Baja más: codo a 90°",
+  segments: [
+    ["shoulder", "elbow"],
+    ["elbow", "wrist"],
+    ["shoulder", "hip"],
+    ["hip", "knee"],
+    ["knee", "ankle"],
+  ],
+  measure(b) {
+    if (!b.sees("shoulder", "elbow", "wrist", "hip", "knee", "ankle")) {
+      return { reject: "Colócate de lado: que se vea el cuerpo completo" };
+    }
+    const hip = b.angle("shoulder", "hip", "ankle");
+    if (b.above("hip", "shoulder") < 0.3 || b.above("hip", "ankle") < 0.3 || b.above("shoulder", "wrist") < 0.1 || hip > 140) {
+      return { reject: "Sube la cadera: forma un triángulo con manos y pies en el piso" };
+    }
+    const elbow = b.angle("shoulder", "elbow", "wrist");
+    const knee = b.angle("hip", "knee", "ankle");
+    return {
+      signal: elbow,
+      metrics: { cadera: hip, rodilla: knee },
+      angles: { codo: elbow, cadera: hip, rodilla: knee },
+      anchor: b.at("wrist"),
+    };
+  },
+  checks: [
+    { key: "profundidad", weight: 40, metric: "profundidad", good: 95, bad: 120, fault: (v) => `Poca profundidad (codo a ${deg(v)})` },
+    { key: "cadera", weight: 20, metric: "cadera", agg: "max", good: 100, bad: 130, fault: (v) => `Cadera baja (${deg(v)})`, cue: "Sube más la cadera" },
+    { key: "piernas", weight: 20, metric: "rodilla", agg: "min", good: 165, bad: 145, fault: (v) => `Rodillas dobladas (${deg(v)})`, cue: "Estira las piernas" },
+    { key: "extension", weight: 10, metric: "extension", good: 160, bad: 145, fault: () => "No extiende completo arriba" },
+    tempo(10),
+  ],
+};
+
 export const SITUP: RepSpec = {
   id: "situp",
   name: "Abdominales",
