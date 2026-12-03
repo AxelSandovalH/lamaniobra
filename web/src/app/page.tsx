@@ -7,7 +7,7 @@ import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 const COMING_SOON = ["L-sit"];
 
 export default function Home() {
-  const [exerciseId, setExerciseId] = useState<ExerciseId>("auto");
+  const [exerciseId, setExerciseId] = useState<ExerciseId>("circuit");
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">

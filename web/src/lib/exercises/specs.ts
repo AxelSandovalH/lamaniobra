@@ -69,6 +69,21 @@ export const SQUAT: RepSpec = {
   ],
 };
 
+/** Sentadilla sumo profunda: pies abiertos (de perfil se enciman), cadera por debajo de la rodilla. */
+export const SUMO_SQUAT: RepSpec = {
+  ...SQUAT,
+  id: "sumo-squat",
+  name: "Sentadilla sumo profunda",
+  cycle: { rest: 155, start: 145, count: 110 },
+  shallow: "Baja más: cadera debajo de la rodilla",
+  checks: [
+    { key: "profundidad", weight: 50, metric: "profundidad", good: 80, bad: 105, fault: (v) => `Poca profundidad (rodilla a ${deg(v)})` },
+    { key: "torso", weight: 25, metric: "torso", agg: "max", good: 35, bad: 55, fault: (v) => `Torso muy inclinado (${deg(v)})`, cue: "Pecho arriba, torso vertical" },
+    { key: "extension", weight: 15, metric: "extension", good: 165, bad: 150, fault: () => "No extiende completo arriba" },
+    tempo(10),
+  ],
+};
+
 export const LUNGE: RepSpec = {
   id: "lunge",
   name: "Zancadas",

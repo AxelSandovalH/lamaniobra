@@ -6,6 +6,7 @@ import { createPoseLandmarker } from "@/lib/pose/landmarker";
 import { drawPose } from "@/lib/pose/draw";
 import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 import type { Cue, RepResult } from "@/lib/exercises/types";
+import { CIRCUIT, CircuitAnalyzer, setsToCsv, type CircuitSet, type CircuitView } from "@/lib/exercises/circuit";
 
 type Status = "loading" | "ready" | "error";
 type Mode = "idle" | "camera" | "video";
@@ -16,6 +17,7 @@ interface Hud {
   angles: Record<string, number>;
   holdMs?: number;
   detected?: { id: string; name: string } | null;
+  circuit?: CircuitView;
 }
 
 const EMPTY_HUD: Hud = { inPosition: false, cues: [], angles: {} };
@@ -31,6 +33,13 @@ function scoreColor(s: number) {
   if (s >= 65) return "text-amber-400";
   return "text-red-400";
 }
+
+const CIRCUIT_ROWS = CIRCUIT.steps;
+
+const clock = (ms: number) => {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
 
 function speak(text: string) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -57,6 +66,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   const [hud, setHud] = useState<Hud>(EMPTY_HUD);
   const [reps, setReps] = useState<RepResult[]>([]);
   const [voice, setVoice] = useState(true);
+  const [sets, setSets] = useState<CircuitSet[]>([]);
 
   // Un analizador nuevo por ejercicio; el ciclo de detección (más abajo) lo lee vía
   // analyzerRef, sincronizado en un efecto aparte para no tocar refs durante el render.
@@ -71,6 +81,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   if (exerciseId !== prevExerciseId) {
     setPrevExerciseId(exerciseId);
     setReps([]);
+    setSets([]);
     setHud(EMPTY_HUD);
   }
 
@@ -100,21 +111,26 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
         const pts = result.landmarks[0];
         // En video usamos el tiempo del video para que el tempo sea real.
         const t = modeRef.current === "video" ? v.currentTime * 1000 : ts;
-        const frame = pts ? an.update(pts, t, v.videoWidth, v.videoHeight) : null;
+        const frame = pts ? an.update(pts, t, v.videoWidth, v.videoHeight) : (an.idle?.(t) ?? null);
         const ctx = cv.getContext("2d");
         if (ctx) drawPose(ctx, pts, frame);
 
+        const say: string[] = [];
         if (frame?.completedRep) {
           const rep = frame.completedRep;
           setReps([...an.reps]);
-          if (voiceRef.current) {
-            const prev = an.reps.at(-2);
-            // En automático anuncia el ejercicio al cambiar.
-            const intro = rep.exerciseName && prev?.exerciseId !== rep.exerciseId ? `${rep.exerciseName}. ` : "";
-            const count = rep.kind === "hold" ? `${Math.round(rep.durationMs / 1000)} segundos` : `${rep.index}`;
-            speak(intro + (rep.faults.length ? `${count}. ${rep.faults[0]}` : count));
-          }
+          const prev = an.reps.at(-2);
+          // En automático anuncia el ejercicio al cambiar (en circuito ya lo anuncia el circuito).
+          const intro =
+            !frame.circuit && rep.exerciseName && prev?.exerciseId !== rep.exerciseId ? `${rep.exerciseName}. ` : "";
+          const count = rep.kind === "hold" ? `${Math.round(rep.durationMs / 1000)} segundos` : `${rep.index}`;
+          say.push(intro + (rep.faults.length && !frame.announce ? `${count}. ${rep.faults[0]}` : count));
         }
+        if (frame?.announce) {
+          say.push(frame.announce);
+          if (an instanceof CircuitAnalyzer) setSets([...an.sets]);
+        }
+        if (voiceRef.current && say.length) speak(say.join(". "));
         if (ts - lastHud > 100) {
           lastHud = ts;
           setHud(
@@ -125,6 +141,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
                   angles: frame.angles,
                   holdMs: frame.holdMs,
                   detected: frame.detected,
+                  circuit: frame.circuit,
                 }
               : { ...EMPTY_HUD, cues: [{ text: "No se detecta a nadie en la cámara", level: "warn" }] },
           );
@@ -167,6 +184,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
   const resetSession = () => {
     analyzerRef.current?.reset();
     setReps([]);
+    setSets([]);
     setHud(EMPTY_HUD);
     const cv = canvasRef.current;
     cv?.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
@@ -232,14 +250,37 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     }
   };
 
+  const nowMs = () => {
+    const v = videoRef.current;
+    return modeRef.current === "video" && v ? v.currentTime * 1000 : performance.now();
+  };
+
   /** Cierra el sostén en curso, si hay, y regresa el total registrado. */
   const finishHold = () => {
     const an = analyzerRef.current;
     if (!an) return 0;
-    const v = videoRef.current;
-    const now = modeRef.current === "video" && v ? v.currentTime * 1000 : performance.now();
-    if (an.finish?.(now)) setReps([...an.reps]);
+    if (an.finish?.(nowMs())) setReps([...an.reps]);
+    if (an instanceof CircuitAnalyzer) setSets([...an.sets]);
     return an.reps.length;
+  };
+
+  /** Botones del circuito: terminar la serie a mano o empezar antes del fin del descanso. */
+  const circuitAction = (action: "end" | "skip") => {
+    const an = analyzerRef.current;
+    if (!(an instanceof CircuitAnalyzer)) return;
+    const msg = action === "end" ? an.endSet(nowMs()) : an.skipRest(nowMs());
+    setReps([...an.reps]);
+    setSets([...an.sets]);
+    if (voiceRef.current && msg) speak(msg);
+  };
+
+  const downloadCsv = () => {
+    const blob = new Blob(["\ufeff" + setsToCsv(sets)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `circuito-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   };
 
   const stop = () => {
@@ -270,7 +311,8 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
     byExercise.set(r.exerciseId, e);
   }
   const detected = hud.detected;
-  const shownCount = detected ? (byExercise.get(detected.id)?.count ?? 0) : reps.length;
+  const circuit = hud.circuit;
+  const shownCount = circuit ? circuit.count : detected ? (byExercise.get(detected.id)?.count ?? 0) : reps.length;
   const topFaults = [...faultCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
 
   return (
@@ -301,7 +343,31 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
             </div>
           )}
 
-          {mode !== "idle" && (
+          {mode !== "idle" && circuit && (
+            <div className="pointer-events-none absolute right-3 top-3 max-w-[60%] rounded-xl bg-black/60 px-4 py-2 text-right backdrop-blur">
+              <div className="text-xs uppercase tracking-wider text-zinc-400">
+                Vuelta {circuit.round}/{circuit.rounds} · Ejercicio {circuit.step}/{circuit.steps}
+              </div>
+              {circuit.phase === "work" && (
+                <>
+                  <div className="text-lg font-semibold text-lime-400">{circuit.name}</div>
+                  <div className="text-sm text-zinc-300">Meta: {circuit.target}</div>
+                </>
+              )}
+              {circuit.phase === "rest" && (
+                <>
+                  <div className="text-sm text-zinc-400">Descanso</div>
+                  <div className="text-5xl font-bold tabular-nums">{clock(circuit.restLeftMs ?? 0)}</div>
+                  <div className="text-sm text-zinc-300">
+                    Sigue: <span className="font-semibold text-lime-400">{circuit.next?.name}</span> · {circuit.next?.target}
+                  </div>
+                </>
+              )}
+              {circuit.phase === "done" && <div className="text-lg font-semibold text-lime-400">¡Circuito terminado!</div>}
+            </div>
+          )}
+
+          {mode !== "idle" && circuit?.phase !== "rest" && circuit?.phase !== "done" && (
             <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-black/60 px-4 py-2 backdrop-blur">
               {exerciseId === "auto" && (
                 <div className={`text-sm font-semibold ${detected ? "text-lime-400" : "text-zinc-400"}`}>
@@ -343,8 +409,31 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
           </label>
           {mode !== "idle" && (
             <>
-              <button onClick={resetSession} className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5">
-                Reiniciar conteo
+              {circuit?.phase === "work" && (
+                <button
+                  onClick={() => circuitAction("end")}
+                  className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black hover:bg-lime-300"
+                >
+                  Terminar serie
+                </button>
+              )}
+              {circuit?.phase === "rest" && (
+                <button
+                  onClick={() => circuitAction("skip")}
+                  disabled={!circuit.canSkip}
+                  title={circuit.canSkip ? undefined : "Descanso mínimo: 30 s (2:30 al acabar la vuelta)"}
+                  className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black hover:bg-lime-300 disabled:opacity-40"
+                >
+                  Empezar ya
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  if (exerciseId !== "circuit" || confirm("¿Reiniciar el circuito desde el principio?")) resetSession();
+                }}
+                className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5"
+              >
+                {exerciseId === "circuit" ? "Reiniciar circuito" : "Reiniciar conteo"}
               </button>
               <button onClick={stop} className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5">
                 Detener
@@ -389,6 +478,56 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
           )}
         </div>
 
+        {exerciseId === "circuit" && (
+          <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">Circuito</h2>
+              {sets.length > 0 && (
+                <button onClick={downloadCsv} className="rounded-lg border border-white/15 px-2 py-1 text-xs hover:bg-white/5">
+                  Descargar CSV
+                </button>
+              )}
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-zinc-400">
+                  <th className="text-left font-normal">Ejercicio</th>
+                  {[1, 2, 3].map((r) => (
+                    <th key={r} className="w-14 text-right font-normal">
+                      V{r}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {CIRCUIT_ROWS.map((s, i) => (
+                  <tr
+                    key={s.id}
+                    className={circuit?.phase === "work" && circuit.step === i + 1 ? "text-lime-400" : undefined}
+                  >
+                    <td className="py-0.5 pr-2">{s.name}</td>
+                    {[1, 2, 3].map((r) => {
+                      const set = sets.find((x) => x.round === r && x.step === i + 1);
+                      return (
+                        <td key={r} className="text-right tabular-nums" title={set?.faults.join(", ")}>
+                          {set ? (
+                            <span className={set.score === null ? "text-zinc-500" : scoreColor(set.score)}>
+                              {set.holdMs ? `${Math.round(set.holdMs / 1000)}s` : set.reps}
+                            </span>
+                          ) : (
+                            <span className="text-zinc-600">·</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-zinc-500">Reps (o segundos) por vuelta; el color es la calificación.</p>
+          </div>
+        )}
+
         <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">Sesión</h2>
           <div className="grid grid-cols-2 gap-2 text-center">
@@ -403,7 +542,7 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
               </div>
             </div>
           </div>
-          {byExercise.size > 0 && (
+          {byExercise.size > 0 && exerciseId !== "circuit" && (
             <ul className="mt-3 space-y-1 text-sm">
               {[...byExercise].map(([id, e]) => (
                 <li key={id} className="flex justify-between">
@@ -438,8 +577,8 @@ export default function Trainer({ exerciseId }: { exerciseId: ExerciseId }) {
             <p className="text-sm text-zinc-500">Aún no hay repeticiones.</p>
           ) : (
             <ol className="space-y-2">
-              {[...reps].reverse().map((r) => (
-                <li key={`${r.exerciseId ?? exerciseId}-${r.index}`} className="rounded-lg bg-black/40 px-3 py-2">
+              {[...reps].reverse().map((r, i) => (
+                <li key={reps.length - i} className="rounded-lg bg-black/40 px-3 py-2">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm text-zinc-400">
                       {r.exerciseName ? `${r.exerciseName} ` : ""}#{r.index} · {(r.durationMs / 1000).toFixed(1)} s
