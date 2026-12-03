@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import Trainer from "@/components/Trainer";
 import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
@@ -7,7 +8,7 @@ import { EXERCISE_REGISTRY, type ExerciseId } from "@/lib/exercises/registry";
 const COMING_SOON = ["L-sit"];
 
 export default function Home() {
-  const [exerciseId, setExerciseId] = useState<ExerciseId>("auto");
+  const [exerciseId, setExerciseId] = useState<ExerciseId>("circuit");
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
@@ -15,6 +16,12 @@ export default function Home() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-400">La Maniobra · Prototipo</p>
           <h1 className="text-3xl font-bold tracking-tight">Entrenador IA de calistenia</h1>
+          <Link
+            href="/entrenar"
+            className="mt-3 inline-block rounded-full bg-lime-400 px-4 py-2 text-sm font-bold text-black hover:bg-lime-300"
+          >
+            Entrenar a mi medida →
+          </Link>
           <p className="mt-1 max-w-2xl text-sm text-zinc-400">
             Detecta tu postura, cuenta repeticiones, te corrige en vivo y califica cada repetición. Todo corre en tu
             navegador: el video no sale de tu dispositivo.

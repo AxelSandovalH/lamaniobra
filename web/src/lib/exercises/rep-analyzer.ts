@@ -57,6 +57,8 @@ export interface RepSpec {
   accept?: (atBottom: Record<string, number>) => boolean;
   /** Segmentos a resaltar según el nivel de las correcciones. */
   segments: [Joint, Joint][];
+  /** Duración máxima de una repetición (p. ej. con isometría abajo). Por omisión 15 s. */
+  maxRepMs?: number;
 }
 
 const REP_LIMITS = {
@@ -79,6 +81,8 @@ interface Tracker {
   atBottom: Record<string, number>;
   anchor?: Vec2;
   anchorMoved: boolean;
+  /** Desde cuándo está abajo (señal ≤ count) sin interrupción. */
+  bottomSinceMs: number | null;
 }
 
 export class RepAnalyzer implements ExerciseAnalyzer {
@@ -150,6 +154,7 @@ export class RepAnalyzer implements ExerciseAnalyzer {
           atBottom: m.metrics,
           anchor: m.anchor,
           anchorMoved: false,
+          bottomSinceMs: null,
         };
       }
     }
@@ -157,6 +162,8 @@ export class RepAnalyzer implements ExerciseAnalyzer {
     let level: Level = "ok";
     if (this.phase === "rep" && this.current) {
       const r = this.current;
+      if (signal <= count) r.bottomSinceMs ??= timeMs;
+      else r.bottomSinceMs = null;
       if (signal < r.minSignal) {
         r.minSignal = signal;
         r.atBottom = m.metrics;
@@ -182,7 +189,7 @@ export class RepAnalyzer implements ExerciseAnalyzer {
       }
 
       const durationMs = timeMs - r.startMs;
-      if (durationMs > REP_LIMITS.maxMs) {
+      if (durationMs > (spec.maxRepMs ?? REP_LIMITS.maxMs)) {
         this.drop();
       } else if (signal >= rest) {
         const real = durationMs >= REP_LIMITS.minMs && !r.anchorMoved && (spec.accept?.(r.atBottom) ?? true);
@@ -218,6 +225,7 @@ export class RepAnalyzer implements ExerciseAnalyzer {
       highlights: spec.segments.map(([f, t]) => ({ from: b.ch[f], to: b.ch[t], level })),
       completedRep,
       engaged,
+      bottomMs: engaged && r?.bottomSinceMs != null ? timeMs - r.bottomSinceMs : undefined,
     };
   }
 

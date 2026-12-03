@@ -1,4 +1,5 @@
 import type { Landmark, Side } from "../pose/landmarks";
+import type { CircuitView } from "./circuit";
 
 export type Level = "ok" | "warn" | "bad";
 
@@ -38,8 +39,14 @@ export interface FrameResult {
   engaged?: boolean;
   /** Tiempo del sostén en curso. */
   holdMs?: number;
+  /** Tiempo continuo en la parte baja de la repetición en curso (isometría). */
+  bottomMs?: number;
   /** Ejercicio reconocido en este cuadro (solo modo automático). */
   detected?: { id: string; name: string } | null;
+  /** Texto a anunciar por voz (modo circuito). */
+  announce?: string;
+  /** Estado del circuito (modo circuito). */
+  circuit?: CircuitView;
 }
 
 export interface ExerciseAnalyzer {
@@ -49,5 +56,7 @@ export interface ExerciseAnalyzer {
   reset(): void;
   /** Cierra y califica un sostén en curso (fin del video o de la sesión). */
   finish?(timeMs: number): RepResult | undefined;
+  /** Cuadro sin persona detectada, para analizadores con reloj propio (circuito). */
+  idle?(timeMs: number): FrameResult;
   readonly reps: readonly RepResult[];
 }
