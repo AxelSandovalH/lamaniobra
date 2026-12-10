@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import Trainer, { type TrainerResult } from "@/components/Trainer";
 import { CIRCUIT, PUSH_ROUTINE, type CircuitSet } from "@/lib/exercises/circuit";
 import { EXERCISE_REGISTRY } from "@/lib/exercises/registry";
@@ -18,6 +18,7 @@ import {
 import { CameraSwitcher, type AppMode } from "./CameraSwitcher";
 import { MOVEMENTS, movementInfo, type MovementId } from "./catalog";
 import { InfoBoard } from "./InfoBoard";
+import { Landing } from "./Landing";
 import { demoResults, ResultsScreen, type Results } from "./Results";
 import { Grid, Logo, Option, PrimaryButton, Screen, Title, TopBar } from "./ui";
 
@@ -101,16 +102,11 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [results, setResults] = useState<Results | null>(null);
 
-  // Splash: se va sola (o con un toque) a donde corresponda.
+  // Landing: al presionar Start va al login (o a donde se quedó si ya hay sesión).
   const leaveSplash = useCallback(() => {
     const u = readUser();
     setView(!u ? "login" : !u.onboarded ? "onboarding" : "menu");
   }, []);
-  useEffect(() => {
-    if (view !== "splash") return;
-    const t = setTimeout(leaveSplash, 1800);
-    return () => clearTimeout(t);
-  }, [view, leaveSplash]);
 
   const options = useMemo(() => routineOptions(focus, level, COACH), [focus, level]);
 
@@ -187,22 +183,7 @@ export default function App() {
   // ---------- Pantallas ----------
 
   if (view === "splash") {
-    return (
-      <button
-        type="button"
-        onClick={leaveSplash}
-        className="flex h-dvh w-full flex-col items-center justify-center gap-6 bg-gradient-to-br from-violeta via-[#4f0533] to-carmesi"
-        aria-label="Entrar"
-      >
-        <div className="animate-[pulse_1.6s_ease-in-out_infinite]">
-          <Logo size={140} />
-        </div>
-        <div className="text-center">
-          <p className="text-3xl font-black tracking-tight">La Maniobra</p>
-          <p className="mt-1 text-sm uppercase tracking-[0.3em] text-dorado">Calistenia con IA</p>
-        </div>
-      </button>
-    );
+    return <Landing onStart={leaveSplash} />;
   }
 
   if (view === "login") {

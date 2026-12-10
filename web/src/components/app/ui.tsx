@@ -1,18 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Emblem } from "@/components/brand/Emblem";
 
-/** Marcador del logo: reemplazar por el logo definitivo (SVG o imagen) cuando exista. */
+/** Logo estático 2D (el emblema de la flor con la gema). */
 export function Logo({ size = 120 }: { size?: number }) {
-  return (
-    <div
-      className="flex items-center justify-center rounded-[28%] border-4 border-dorado bg-carmesi font-black tracking-tighter text-white shadow-[0_0_60px_rgba(230,194,0,0.35)]"
-      style={{ width: size, height: size, fontSize: size * 0.42 }}
-      aria-label="La Maniobra"
-    >
-      LM
-    </div>
-  );
+  return <Emblem size={size} />;
 }
 
 /** Pantalla completa sin scroll. */
