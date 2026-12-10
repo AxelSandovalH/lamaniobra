@@ -48,7 +48,7 @@ export function CameraSwitcher({
           setTab(mode);
           setOpen(true);
         }}
-        className="flex h-11 max-w-[45vw] shrink-0 items-center gap-1 rounded-full bg-black/60 px-3 text-sm font-bold backdrop-blur"
+        className="flex h-11 max-w-[45vw] shrink-0 items-center gap-1 rounded-full bg-grafito/60 px-3 text-sm font-bold backdrop-blur"
         aria-label="Cambiar modo o movimiento"
       >
         <span className="text-lg">{emoji}</span>
@@ -57,9 +57,9 @@ export function CameraSwitcher({
       </button>
 
       {open && (
-        <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-black/60" onClick={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[60] flex flex-col justify-end bg-grafito/60" onClick={() => setOpen(false)}>
           <div
-            className="flex max-h-[85dvh] flex-col gap-3 rounded-t-3xl border-t border-white/10 bg-zinc-950 p-4 pb-6"
+            className="flex max-h-[85dvh] flex-col gap-3 rounded-t-3xl border-t border-white/10 bg-violeta p-4 pb-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto h-1.5 w-12 rounded-full bg-zinc-700" />
@@ -74,7 +74,7 @@ export function CameraSwitcher({
                     else setTab(m);
                   }}
                   className={`flex flex-col items-center rounded-2xl border-2 py-2 ${
-                    tab === m ? "border-lime-400 bg-lime-400/15" : "border-white/10 bg-zinc-900"
+                    tab === m ? "border-turquesa bg-azul" : "border-white/10 bg-zinc-900"
                   }`}
                 >
                   <span className="text-2xl">{icon}</span>
@@ -94,7 +94,7 @@ export function CameraSwitcher({
                       setOpen(false);
                     }}
                     className={`flex flex-col items-center gap-0.5 rounded-2xl border-2 px-1 py-2 ${
-                      mode === "analysis" && movement === m.id ? "border-lime-400 bg-lime-400/15" : "border-white/10 bg-zinc-900"
+                      mode === "analysis" && movement === m.id ? "border-turquesa bg-azul" : "border-white/10 bg-zinc-900"
                     }`}
                   >
                     <span className="text-2xl">{m.emoji}</span>
@@ -113,7 +113,7 @@ export function CameraSwitcher({
                       setOpen(false);
                     }}
                     className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2 text-left ${
-                      mode === "routine" && routineId === o.id ? "border-lime-400 bg-lime-400/15" : "border-white/10 bg-zinc-900"
+                      mode === "routine" && routineId === o.id ? "border-turquesa bg-azul" : "border-white/10 bg-zinc-900"
                     }`}
                   >
                     <span className="text-3xl">{o.emoji}</span>

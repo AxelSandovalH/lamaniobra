@@ -9,7 +9,7 @@ import type { Medal } from "./game";
 
 export const STORY_W = 1080;
 export const STORY_H = 1920;
-const LIME = "#a3e635";
+const LIME = "#27afa0";
 const MIN_VIS = 0.3;
 
 export interface BestPose {
@@ -72,13 +72,13 @@ export function drawStory(ctx: CanvasRenderingContext2D, d: StoryData, transpare
 
   if (!transparent) {
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, "#09090b");
-    g.addColorStop(1, "#141f06");
+    g.addColorStop(0, "#10131b");
+    g.addColorStop(1, "#340856");
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, W, H);
     const glow = ctx.createRadialGradient(W / 2, 760, 50, W / 2, 760, 620);
-    glow.addColorStop(0, "rgba(163,230,53,0.18)");
-    glow.addColorStop(1, "rgba(163,230,53,0)");
+    glow.addColorStop(0, "rgba(111,0,9,0.18)");
+    glow.addColorStop(1, "rgba(111,0,9,0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
   }

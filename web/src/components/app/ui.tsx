@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 export function Logo({ size = 120 }: { size?: number }) {
   return (
     <div
-      className="flex items-center justify-center rounded-[28%] bg-lime-400 font-black tracking-tighter text-black shadow-[0_0_60px_rgba(163,230,53,0.35)]"
+      className="flex items-center justify-center rounded-[28%] border-4 border-dorado bg-carmesi font-black tracking-tighter text-white shadow-[0_0_60px_rgba(230,194,0,0.35)]"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
       aria-label="La Maniobra"
     >
@@ -28,7 +28,7 @@ export function TopBar({ onBack, progress, xp, right }: { onBack?: () => void; p
   return (
     <header className="flex items-center gap-3">
       {onBack ? (
-        <button onClick={onBack} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/15 text-xl" aria-label="Regresar">
+        <button onClick={onBack} className="flex h-11 w-11 items-center justify-center rounded-full bg-azul text-xl hover:bg-azul-claro" aria-label="Regresar">
           ←
         </button>
       ) : (
@@ -36,13 +36,13 @@ export function TopBar({ onBack, progress, xp, right }: { onBack?: () => void; p
       )}
       <div className="flex-1">
         {progress !== undefined && (
-          <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
-            <div className="h-full rounded-full bg-lime-400 transition-all" style={{ width: `${progress * 100}%` }} />
+          <div className="h-2 overflow-hidden rounded-full bg-azul">
+            <div className="h-full rounded-full bg-turquesa transition-all" style={{ width: `${progress * 100}%` }} />
           </div>
         )}
       </div>
       {right}
-      {xp !== undefined && <span className="rounded-full bg-zinc-900 px-3 py-1 text-sm text-zinc-300">⚡ {xp}</span>}
+      {xp !== undefined && <span className="rounded-full bg-azul px-3 py-1 text-sm font-bold text-dorado">⚡ {xp}</span>}
     </header>
   );
 }
@@ -79,7 +79,7 @@ export function Option({
       aria-pressed={selected}
       className={`flex h-full min-h-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-3xl border-2 p-2 text-center transition active:scale-[0.98] ${
         selected
-          ? "border-lime-400 bg-lime-400/15 text-white"
+          ? "border-turquesa bg-azul text-white"
           : "border-white/10 bg-zinc-900/70 text-zinc-100 hover:border-white/30 hover:bg-zinc-800/70"
       }`}
     >
@@ -101,7 +101,7 @@ export function PrimaryButton({ children, onClick, disabled }: { children: React
     <button
       onClick={onClick}
       disabled={disabled}
-      className="rounded-2xl bg-lime-400 py-4 text-2xl font-black text-black transition hover:bg-lime-300 active:scale-[0.99] disabled:opacity-40"
+      className="rounded-2xl bg-turquesa py-4 text-2xl font-black text-grafito transition hover:bg-turquesa-claro active:scale-[0.99] disabled:opacity-40"
     >
       {children}
     </button>

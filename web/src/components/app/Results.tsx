@@ -17,11 +17,11 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 function Stat({ value, label, d }: { value: string | number; label: string; d?: number | null }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-3xl bg-zinc-900 py-3">
+    <div className="flex flex-col items-center justify-center rounded-3xl bg-zinc-900/60 py-3">
       <div className="text-4xl font-black tabular-nums">{value}</div>
       <div className="text-xs text-zinc-400">{label}</div>
       {d !== null && d !== undefined && d !== 0 && (
-        <div className={d > 0 ? "text-sm font-bold text-emerald-400" : "text-sm font-bold text-red-400"}>{sign(d)}</div>
+        <div className={d > 0 ? "text-sm font-bold text-turquesa" : "text-sm font-bold text-rojo"}>{sign(d)}</div>
       )}
     </div>
   );
@@ -42,7 +42,7 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
     <main className="mx-auto flex h-dvh w-full max-w-3xl flex-col gap-4 overflow-hidden px-4 py-4 sm:px-6">
       <header className="flex items-center gap-3">
         {page > 0 ? (
-          <button onClick={() => setPage(page - 1)} className="rounded-full border border-white/15 px-3 py-1 text-lg" aria-label="Regresar">
+          <button onClick={() => setPage(page - 1)} className="rounded-full bg-azul px-3 py-1 text-lg hover:bg-azul-claro" aria-label="Regresar">
             ←
           </button>
         ) : (
@@ -50,10 +50,10 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
         )}
         <div className="flex flex-1 justify-center gap-2">
           {pages.map((x, i) => (
-            <span key={x} className={`h-2 rounded-full transition-all ${i === page ? "w-8 bg-lime-400" : "w-2 bg-zinc-700"}`} />
+            <span key={x} className={`h-2 rounded-full transition-all ${i === page ? "w-8 bg-turquesa" : "w-2 bg-zinc-700"}`} />
           ))}
         </div>
-        <span className="rounded-full bg-zinc-900 px-3 py-1 text-sm text-zinc-300">⚡ {r.totalXp}</span>
+        <span className="rounded-full bg-azul px-3 py-1 text-sm font-bold text-dorado">⚡ {r.totalXp}</span>
       </header>
 
       {current === "resumen" && (
@@ -61,12 +61,12 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
           <div className="text-center">
             <p className="text-7xl">{s.completed ? "🏆" : "💪"}</p>
             <h1 className="mt-1 text-4xl font-black tracking-tight">{s.completed ? "¡Rutina completa!" : "¡Buen trabajo!"}</h1>
-            <p className="mt-2 text-7xl font-black text-lime-400">+{s.xp}</p>
-            <p className="text-lg font-bold text-lime-400">XP</p>
+            <p className="mt-2 text-7xl font-black text-dorado">+{s.xp}</p>
+            <p className="text-lg font-bold text-dorado">XP</p>
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
             {(["oro", "plata", "bronce"] as Medal[]).map((m) => (
-              <div key={m} className="rounded-3xl bg-zinc-900 py-3">
+              <div key={m} className="rounded-3xl bg-zinc-900/60 py-3">
                 <div className="text-5xl">{MEDAL_INFO[m].emoji}</div>
                 <div className="text-2xl font-black">×{s.medals[m]}</div>
               </div>
@@ -83,7 +83,7 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
       {current === "logros" && (
         <div className="flex min-h-0 flex-1 flex-col justify-center gap-4">
           {r.records.length > 0 ? (
-            <div className="rounded-3xl border border-amber-400/40 bg-amber-400/10 p-5">
+            <div className="rounded-3xl border border-dorado/40 bg-dorado/10 p-5">
               <p className="text-center text-6xl">🎉</p>
               <h2 className="mb-3 text-center text-2xl font-black">¡Nuevos récords!</h2>
               <ul className="space-y-2">
@@ -93,7 +93,7 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
                       {x.name}: {x.what.toLowerCase()}
                     </span>
                     <span className="shrink-0 tabular-nums text-zinc-300">
-                      {x.before} → <b className="text-xl text-amber-300">{x.now}</b>
+                      {x.before} → <b className="text-xl text-dorado">{x.now}</b>
                     </span>
                   </li>
                 ))}
@@ -101,7 +101,7 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
             </div>
           ) : null}
           {r.challenge && (
-            <div className="rounded-3xl border border-lime-400/40 bg-lime-400/10 p-5 text-center">
+            <div className="rounded-3xl border border-violeta bg-violeta/30 p-5 text-center">
               <p className="text-6xl">🎯</p>
               <h2 className="text-2xl font-black">Tu reto para la próxima</h2>
               <p className="mt-2 text-lg text-zinc-200">{r.challenge}</p>
@@ -114,11 +114,11 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
 
       {lastPage ? (
         <div className="grid grid-cols-2 gap-3">
-          <button onClick={onHome} className="flex flex-col items-center rounded-2xl border border-white/15 py-3 hover:bg-white/5">
+          <button onClick={onHome} className="flex flex-col items-center rounded-2xl border border-azul-claro bg-azul py-3 hover:bg-azul-claro">
             <span className="text-2xl">🏠</span>
             <span className="font-bold">Otro</span>
           </button>
-          <button onClick={onAgain} className="flex flex-col items-center rounded-2xl bg-lime-400 py-3 text-black hover:bg-lime-300">
+          <button onClick={onAgain} className="flex flex-col items-center rounded-2xl bg-turquesa py-3 text-grafito hover:bg-turquesa-claro">
             <span className="text-2xl">🔁</span>
             <span className="font-bold">Repetir este</span>
           </button>
@@ -126,7 +126,7 @@ export function ResultsScreen({ r, onAgain, onHome }: { r: Results; onAgain: () 
       ) : (
         <button
           onClick={() => setPage(page + 1)}
-          className="rounded-2xl bg-lime-400 py-4 text-2xl font-black text-black hover:bg-lime-300"
+          className="rounded-2xl bg-turquesa py-4 text-2xl font-black text-grafito hover:bg-turquesa-claro"
         >
           Siguiente →
         </button>
@@ -196,7 +196,7 @@ function SharePanel({ story }: { story: StoryData }) {
           aria-pressed={!transparent}
           aria-label="Con fondo"
           title="Con fondo"
-          className={`rounded-2xl border-2 px-4 text-2xl ${!transparent ? "border-lime-400 bg-lime-400/15" : "border-white/15"}`}
+          className={`rounded-2xl border-2 px-4 text-2xl ${!transparent ? "border-turquesa bg-azul" : "border-white/15"}`}
         >
           🖼️
         </button>
@@ -205,14 +205,14 @@ function SharePanel({ story }: { story: StoryData }) {
           aria-pressed={transparent}
           aria-label="Transparente, para poner sobre tu foto"
           title="Transparente, para poner sobre tu foto"
-          className={`rounded-2xl border-2 px-4 text-2xl ${transparent ? "border-lime-400 bg-lime-400/15" : "border-white/15"}`}
+          className={`rounded-2xl border-2 px-4 text-2xl ${transparent ? "border-turquesa bg-azul" : "border-white/15"}`}
         >
           ✨
         </button>
         <button
           onClick={share}
           disabled={!cards}
-          className="rounded-2xl bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-400 py-3 text-lg font-black text-white disabled:opacity-40"
+          className="rounded-2xl bg-gradient-to-r from-violeta via-carmesi to-rojo py-3 text-lg font-black text-white disabled:opacity-40"
         >
           Compartir en stories
         </button>

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 :root {
-  --background: #09090b;
-  --foreground: #f4f4f5;
+  --background: #10131b;
+  --foreground: #f1f2f6;
   color-scheme: dark;
 }
 
@@ -13,8 +13,39 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Paleta de La Maniobra */
+@theme {
+  /* Principales */
+  --color-carmesi: #6f0009;
+  --color-carmesi-claro: #8f0f1a;
+  --color-violeta: #340856;
+  /* Secundarios */
+  --color-grafito: #202633;
+  --color-turquesa: #27afa0;
+  --color-turquesa-claro: #45c9ba;
+  --color-dorado: #e6c200;
+  /* Complementarios */
+  --color-azul: #082361;
+  --color-azul-claro: #10358a;
+  --color-rojo: #ff2c2c;
+
+  /* Grises de la app teñidos hacia el grafito azulado */
+  --color-zinc-100: #eef0f4;
+  --color-zinc-200: #dde1e8;
+  --color-zinc-300: #c3c9d4;
+  --color-zinc-400: #9aa3b4;
+  --color-zinc-500: #737d91;
+  --color-zinc-600: #535c6f;
+  --color-zinc-700: #3a4254;
+  --color-zinc-800: #2a3140;
+  --color-zinc-900: #202633;
+  --color-zinc-950: #10131b;
+}
+
+/* Fondo general: colores principales (≈50% de la pantalla) */
 body {
-  background: var(--background);
+  background: linear-gradient(160deg, var(--color-violeta) 0%, #4f0533 55%, var(--color-carmesi) 100%) fixed;
+  background-color: var(--color-violeta);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }

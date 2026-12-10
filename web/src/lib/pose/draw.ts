@@ -2,9 +2,9 @@ import { BODY_CONNECTIONS, type Landmark } from "./landmarks";
 import type { FrameResult, Level } from "../exercises/types";
 
 const LEVEL_COLOR: Record<Level, string> = {
-  ok: "#22c55e",
-  warn: "#f59e0b",
-  bad: "#ef4444",
+  ok: "#27afa0",
+  warn: "#e6c200",
+  bad: "#ff2c2c",
 };
 
 export function drawPose(

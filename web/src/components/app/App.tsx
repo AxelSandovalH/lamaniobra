@@ -191,7 +191,7 @@ export default function App() {
       <button
         type="button"
         onClick={leaveSplash}
-        className="flex h-dvh w-full flex-col items-center justify-center gap-6 bg-gradient-to-b from-zinc-950 to-[#141f06]"
+        className="flex h-dvh w-full flex-col items-center justify-center gap-6 bg-gradient-to-br from-violeta via-[#4f0533] to-carmesi"
         aria-label="Entrar"
       >
         <div className="animate-[pulse_1.6s_ease-in-out_infinite]">
@@ -199,7 +199,7 @@ export default function App() {
         </div>
         <div className="text-center">
           <p className="text-3xl font-black tracking-tight">La Maniobra</p>
-          <p className="mt-1 text-sm uppercase tracking-[0.3em] text-lime-400">Calistenia con IA</p>
+          <p className="mt-1 text-sm uppercase tracking-[0.3em] text-dorado">Calistenia con IA</p>
         </div>
       </button>
     );
@@ -232,7 +232,7 @@ export default function App() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Correo"
             autoComplete="email"
-            className="rounded-2xl border-2 border-white/10 bg-zinc-900 px-4 py-4 text-lg outline-none focus:border-lime-400"
+            className="rounded-2xl border-2 border-white/10 bg-zinc-900 px-4 py-4 text-lg outline-none focus:border-turquesa"
           />
           <input
             type="password"
@@ -240,12 +240,12 @@ export default function App() {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Contraseña"
             autoComplete="current-password"
-            className="rounded-2xl border-2 border-white/10 bg-zinc-900 px-4 py-4 text-lg outline-none focus:border-lime-400"
+            className="rounded-2xl border-2 border-white/10 bg-zinc-900 px-4 py-4 text-lg outline-none focus:border-turquesa"
           />
-          <button type="submit" className="rounded-2xl bg-lime-400 py-4 text-2xl font-black text-black hover:bg-lime-300">
+          <button type="submit" className="rounded-2xl bg-turquesa py-4 text-2xl font-black text-grafito hover:bg-turquesa-claro">
             Entrar
           </button>
-          <button type="button" onClick={enter} className="rounded-2xl border-2 border-white/15 py-3 text-lg font-bold hover:bg-white/5">
+          <button type="button" onClick={enter} className="rounded-2xl border-2 border-azul-claro bg-azul py-3 text-lg font-bold hover:bg-azul-claro">
             Crear cuenta
           </button>
         </form>
@@ -267,7 +267,7 @@ export default function App() {
           <span className="w-16" />
           <div className="flex gap-2">
             {ONBOARDING.map((_, i) => (
-              <span key={i} className={`h-2 rounded-full transition-all ${i === slide ? "w-8 bg-lime-400" : "w-2 bg-zinc-700"}`} />
+              <span key={i} className={`h-2 rounded-full transition-all ${i === slide ? "w-8 bg-turquesa" : "w-2 bg-zinc-700"}`} />
             ))}
           </div>
           <button onClick={done} className="w-16 text-right text-sm text-zinc-400">
@@ -299,7 +299,7 @@ export default function App() {
             <p className="text-sm text-zinc-400">Hola,</p>
             <p className="truncate text-xl font-black">{name}</p>
           </div>
-          <span className="rounded-full bg-zinc-900 px-3 py-1 text-sm text-zinc-300">⚡ {progress.totalXp}</span>
+          <span className="rounded-full bg-azul px-3 py-1 text-sm font-bold text-dorado">⚡ {progress.totalXp}</span>
         </header>
         <Title title="¿Qué hacemos hoy?" />
         <Grid cols={1}>
@@ -307,7 +307,7 @@ export default function App() {
             <Option key={m} emoji={emoji} title={title} hint={hint} onClick={() => goMode(m)} />
           ))}
         </Grid>
-        <div className="flex justify-between text-xs text-zinc-500">
+        <div className="flex items-center justify-between text-xs text-zinc-300">
           <Link href="/lab" className="underline">
             Laboratorio del coach
           </Link>
@@ -323,7 +323,7 @@ export default function App() {
             </button>
           )}
           <button
-            className="underline"
+            className="rounded-full bg-rojo px-3 py-1 font-bold text-white hover:brightness-110"
             onClick={() => {
               saveUser(null);
               setEmail("");
@@ -424,7 +424,7 @@ export default function App() {
                   <span className="block text-2xl font-black">~{o.minutes}′</span>
                   <span className="block text-xs text-zinc-400">{sets} series</span>
                 </span>
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime-400 text-xl text-black">▶</span>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-turquesa text-xl text-grafito">▶</span>
               </button>
             );
           })}

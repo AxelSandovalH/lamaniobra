@@ -6,9 +6,9 @@ import { Screen, TopBar } from "./ui";
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
 function scoreColor(s: number) {
-  if (s >= 85) return "bg-emerald-400";
-  if (s >= 65) return "bg-amber-400";
-  return "bg-red-400";
+  if (s >= 85) return "bg-turquesa";
+  if (s >= 65) return "bg-dorado";
+  return "bg-rojo";
 }
 
 /** Tablero de progreso: todo lo guardado en este dispositivo, en una sola pantalla. */
@@ -41,7 +41,7 @@ export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; o
 
       <div className="grid grid-cols-4 gap-2">
         {tiles.map(([icon, value, label]) => (
-          <div key={label} className="flex flex-col items-center rounded-2xl bg-zinc-900 px-1 py-2 text-center">
+          <div key={label} className="flex flex-col items-center rounded-2xl bg-zinc-900/60 px-1 py-2 text-center">
             <span className="text-xl">{icon}</span>
             <span className="text-2xl font-black tabular-nums">{value}</span>
             <span className="text-[10px] leading-tight text-zinc-400">{label}</span>
@@ -51,14 +51,14 @@ export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; o
 
       <div className="grid grid-cols-3 gap-2">
         {(["oro", "plata", "bronce"] as Medal[]).map((m) => (
-          <div key={m} className="flex items-center justify-center gap-2 rounded-2xl bg-zinc-900 py-2">
+          <div key={m} className="flex items-center justify-center gap-2 rounded-2xl bg-zinc-900/60 py-2">
             <span className="text-3xl">{MEDAL_INFO[m].emoji}</span>
             <span className="text-2xl font-black">×{medals[m]}</span>
           </div>
         ))}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-zinc-900 p-3">
+      <div className="flex min-h-0 flex-1 flex-col rounded-2xl bg-zinc-900/60 p-3">
         <div className="mb-2 text-sm font-bold text-zinc-300">Técnica por sesión</div>
         {recent.length === 0 ? (
           <div className="flex flex-1 items-center justify-center text-sm text-zinc-500">Aún no hay sesiones</div>
@@ -74,7 +74,7 @@ export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; o
         )}
       </div>
 
-      <div className="rounded-2xl bg-zinc-900 p-3">
+      <div className="rounded-2xl bg-zinc-900/60 p-3">
         <div className="mb-1 text-sm font-bold text-zinc-300">🏅 Récords</div>
         {records.length === 0 ? (
           <p className="text-sm text-zinc-500">Entrena para registrar tus récords.</p>
@@ -86,7 +86,7 @@ export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; o
                 <span className="shrink-0 tabular-nums text-zinc-300">
                   {r.maxReps > 0 && `${r.maxReps} reps · `}
                   {r.maxHoldMs > 0 && `${Math.round(r.maxHoldMs / 1000)} s · `}
-                  <b className="text-lime-400">{r.bestScore}</b>
+                  <b className="text-turquesa">{r.bestScore}</b>
                 </span>
               </li>
             ))}
@@ -94,7 +94,7 @@ export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; o
         )}
       </div>
 
-      <button onClick={onTrain} className="rounded-2xl bg-lime-400 py-4 text-xl font-black text-black hover:bg-lime-300">
+      <button onClick={onTrain} className="rounded-2xl bg-turquesa py-4 text-xl font-black text-grafito hover:bg-turquesa-claro">
         🏋️ Entrenar
       </button>
     </Screen>

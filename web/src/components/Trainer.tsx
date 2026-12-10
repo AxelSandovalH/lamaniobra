@@ -42,15 +42,15 @@ interface Hud {
 const EMPTY_HUD: Hud = { inPosition: false, cues: [], angles: {} };
 
 const CUE_STYLE: Record<Cue["level"], string> = {
-  ok: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
-  warn: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-  bad: "bg-red-500/15 text-red-300 border-red-500/40",
+  ok: "bg-turquesa/15 text-turquesa border-turquesa/40",
+  warn: "bg-dorado/15 text-dorado border-dorado/40",
+  bad: "bg-rojo/15 text-rojo border-rojo/40",
 };
 
 function scoreColor(s: number) {
-  if (s >= 85) return "text-emerald-400";
-  if (s >= 65) return "text-amber-400";
-  return "text-red-400";
+  if (s >= 85) return "text-turquesa";
+  if (s >= 65) return "text-dorado";
+  return "text-rojo";
 }
 
 const clock = (ms: number) => {
@@ -85,7 +85,7 @@ function RoundButton({
     <button type="button" onClick={onClick} disabled={disabled} className="flex flex-col items-center gap-1 disabled:opacity-40">
       <span
         className={`flex h-16 w-16 items-center justify-center rounded-full text-3xl shadow-lg transition active:scale-95 ${
-          primary ? "bg-lime-400 text-black" : "bg-black/60 backdrop-blur"
+          primary ? "bg-turquesa text-grafito" : "bg-grafito/60 backdrop-blur"
         }`}
       >
         {icon}
@@ -492,7 +492,7 @@ export default function Trainer({
     const holding = hud.holdMs !== undefined;
     const notes = hud.cues.slice(0, 2);
     return (
-      <div className="fixed inset-0 z-50 overflow-hidden bg-black text-white">
+      <div className="fixed inset-0 z-50 overflow-hidden bg-gradient-to-br from-violeta via-[#4f0533] to-carmesi text-white">
         <div className={`absolute inset-0 ${mode === "camera" && facing === "user" ? "-scale-x-100" : ""}`}>
           <video ref={videoRef} className="absolute inset-0 h-full w-full object-contain" playsInline muted onSeeking={resetSession} />
           <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full object-contain" />
@@ -505,7 +505,7 @@ export default function Trainer({
             {!circuit && (
               <>
                 {(title || detected) && (
-                  <div className="truncate text-2xl font-black text-lime-400">{detected?.name ?? title}</div>
+                  <div className="truncate text-2xl font-black text-turquesa">{detected?.name ?? title}</div>
                 )}
                 {mode !== "idle" && reps.length === 0 && (
                   <div className="text-sm text-zinc-200">{EXERCISE_REGISTRY[exerciseId]?.start}</div>
@@ -521,15 +521,15 @@ export default function Trainer({
             )}
             {circuit && !resting && circuit.phase !== "done" && (
               <>
-                <div className="truncate text-2xl font-black text-lime-400">{circuit.name}</div>
+                <div className="truncate text-2xl font-black text-turquesa">{circuit.name}</div>
                 <div className="text-sm text-zinc-200">🎯 {circuit.target}</div>
               </>
             )}
           </div>
           {game && mode !== "idle" && (
-            <div className="rounded-2xl bg-black/60 px-3 py-1 text-right backdrop-blur">
-              <div className="text-lg font-black tabular-nums text-lime-400">⚡{game.xp}</div>
-              {game.combo >= 2 && <div className="text-sm font-bold text-amber-300">🔥 ×{game.multiplier}</div>}
+            <div className="rounded-2xl bg-grafito/60 px-3 py-1 text-right backdrop-blur">
+              <div className="text-lg font-black tabular-nums text-dorado">⚡{game.xp}</div>
+              {game.combo >= 2 && <div className="text-sm font-bold text-dorado">🔥 ×{game.multiplier}</div>}
             </div>
           )}
           {onExit && (
@@ -543,7 +543,7 @@ export default function Trainer({
                 }
               }}
               aria-label="Salir"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-xl backdrop-blur"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-grafito/60 text-xl backdrop-blur"
             >
               ✕
             </button>
@@ -563,7 +563,7 @@ export default function Trainer({
 
         {/* Contador grande */}
         {mode !== "idle" && !resting && circuit?.phase !== "done" && !circuit?.manual && (
-          <div className="pointer-events-none absolute bottom-32 left-4 rounded-3xl bg-black/55 px-5 py-2 backdrop-blur">
+          <div className="pointer-events-none absolute bottom-32 left-4 rounded-3xl bg-grafito/55 px-5 py-2 backdrop-blur">
             <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">{holding ? "Tiempo" : "Reps"}</div>
             <div className="text-7xl font-black tabular-nums leading-none">
               {holding ? `${((hud.holdMs ?? 0) / 1000).toFixed(0)}s` : shownCount}
@@ -573,7 +573,7 @@ export default function Trainer({
 
         {/* Descanso */}
         {mode !== "idle" && resting && circuit && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-grafito/75 p-6 text-center">
             {gamify && lastSet && (
               <div className="text-2xl font-bold">
                 {lastMedal ? `${MEDAL_INFO[lastMedal].emoji} ${MEDAL_INFO[lastMedal].label}` : "✅ Serie lista"}
@@ -583,14 +583,14 @@ export default function Trainer({
             <div className="text-sm font-semibold uppercase tracking-widest text-zinc-400">Descanso</div>
             <div className="text-8xl font-black tabular-nums">{clock(circuit.restLeftMs ?? 0)}</div>
             <div className="text-lg text-zinc-300">Sigue</div>
-            <div className="text-3xl font-black text-lime-400">{circuit.next?.name}</div>
+            <div className="text-3xl font-black text-turquesa">{circuit.next?.name}</div>
             <div className="text-zinc-300">{circuit.next?.target}</div>
           </div>
         )}
 
         {/* Modo análisis: calificación de la última repetición */}
         {mode !== "idle" && !circuit && reps.length > 0 && (
-          <div className="pointer-events-none absolute bottom-32 right-4 max-w-[55%] rounded-3xl bg-black/55 px-4 py-2 text-right backdrop-blur">
+          <div className="pointer-events-none absolute bottom-32 right-4 max-w-[55%] rounded-3xl bg-grafito/55 px-4 py-2 text-right backdrop-blur">
             <div className="text-xs font-semibold uppercase tracking-wider text-zinc-300">Última · técnica</div>
             <div className={`text-5xl font-black tabular-nums leading-none ${scoreColor(reps.at(-1)!.score)}`}>
               {reps.at(-1)!.score}
@@ -600,14 +600,14 @@ export default function Trainer({
         )}
 
         {circuit?.phase === "done" && mode !== "idle" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/75 text-4xl font-black">🏆 ¡Terminaste!</div>
+          <div className="absolute inset-0 flex items-center justify-center bg-grafito/75 text-4xl font-black">🏆 ¡Terminaste!</div>
         )}
 
         {/* Antes de abrir la cámara */}
         {mode === "idle" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 p-6 text-center">
             {status === "loading" && <p className="animate-pulse text-xl text-zinc-300">Preparando la detección…</p>}
-            {status === "error" && <p className="text-red-400">No se pudo cargar el modelo.</p>}
+            {status === "error" && <p className="text-rojo">No se pudo cargar el modelo.</p>}
             {status === "ready" && (
               <>
                 <p className="text-2xl font-black">¿Con qué cámara?</p>
@@ -634,7 +634,7 @@ export default function Trainer({
                 </div>
               </>
             )}
-            {error && <p className="text-sm text-red-400">{error}</p>}
+            {error && <p className="text-sm text-rojo">{error}</p>}
           </div>
         )}
 
@@ -667,7 +667,7 @@ export default function Trainer({
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       {/* Escenario de video */}
       <section className="flex flex-col gap-3">
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-grafito">
           <div className={`absolute inset-0 ${mode === "camera" && facing === "user" ? "-scale-x-100" : ""}`}>
             <video
               ref={videoRef}
@@ -687,20 +687,20 @@ export default function Trainer({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-zinc-400">
               {status === "loading" && <p className="animate-pulse">Cargando modelo de detección de pose…</p>}
               {status === "ready" && <p>Abre la cámara o sube un video de tu rutina para empezar.</p>}
-              {status === "error" && <p className="text-red-400">No se pudo cargar el modelo.</p>}
+              {status === "error" && <p className="text-rojo">No se pudo cargar el modelo.</p>}
             </div>
           )}
 
           {mode !== "idle" && game && (
             <div className="pointer-events-none absolute bottom-3 left-3 flex items-end gap-3">
-              <div className="rounded-xl bg-black/60 px-4 py-2 backdrop-blur">
+              <div className="rounded-xl bg-grafito/60 px-4 py-2 backdrop-blur">
                 <div className="text-xs uppercase tracking-wider text-zinc-400">XP</div>
-                <div className="text-2xl font-bold tabular-nums text-lime-400">⚡ {game.xp}</div>
+                <div className="text-2xl font-bold tabular-nums text-dorado">⚡ {game.xp}</div>
               </div>
               {game.combo >= 2 && (
                 <div
                   key={game.combo}
-                  className="animate-[pulse_0.6s_ease-out_1] rounded-xl bg-amber-400/90 px-4 py-2 text-black"
+                  className="animate-[pulse_0.6s_ease-out_1] rounded-xl bg-dorado/90 px-4 py-2 text-black"
                 >
                   <div className="text-xs font-semibold uppercase tracking-wider">Combo {game.combo}</div>
                   <div className="text-2xl font-black">×{game.multiplier}</div>
@@ -710,7 +710,7 @@ export default function Trainer({
           )}
 
           {mode !== "idle" && circuit && (
-            <div className="pointer-events-none absolute right-3 top-3 max-w-[60%] rounded-xl bg-black/60 px-4 py-2 text-right backdrop-blur">
+            <div className="pointer-events-none absolute right-3 top-3 max-w-[60%] rounded-xl bg-grafito/60 px-4 py-2 text-right backdrop-blur">
               <div className="text-xs uppercase tracking-wider text-zinc-400">
                 {circuit.blocks > 1 && `${circuit.blockName} · `}
                 {circuit.setLabel} {circuit.round}/{circuit.rounds}
@@ -718,7 +718,7 @@ export default function Trainer({
               </div>
               {circuit.phase === "work" && (
                 <>
-                  <div className="text-lg font-semibold text-lime-400">{circuit.name}</div>
+                  <div className="text-lg font-semibold text-turquesa">{circuit.name}</div>
                   <div className="text-sm text-zinc-300">Meta: {circuit.target}</div>
                 </>
               )}
@@ -738,18 +738,18 @@ export default function Trainer({
                   <div className="text-sm text-zinc-400">Descanso</div>
                   <div className="text-5xl font-bold tabular-nums">{clock(circuit.restLeftMs ?? 0)}</div>
                   <div className="text-sm text-zinc-300">
-                    Sigue: <span className="font-semibold text-lime-400">{circuit.next?.name}</span> · {circuit.next?.target}
+                    Sigue: <span className="font-semibold text-turquesa">{circuit.next?.name}</span> · {circuit.next?.target}
                   </div>
                 </>
               )}
-              {circuit.phase === "done" && <div className="text-lg font-semibold text-lime-400">¡Rutina terminada!</div>}
+              {circuit.phase === "done" && <div className="text-lg font-semibold text-turquesa">¡Rutina terminada!</div>}
             </div>
           )}
 
           {mode !== "idle" && circuit?.phase !== "rest" && circuit?.phase !== "done" && (
-            <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-black/60 px-4 py-2 backdrop-blur">
+            <div className="pointer-events-none absolute left-3 top-3 rounded-xl bg-grafito/60 px-4 py-2 backdrop-blur">
               {exerciseId === "auto" && (
-                <div className={`text-sm font-semibold ${detected ? "text-lime-400" : "text-zinc-400"}`}>
+                <div className={`text-sm font-semibold ${detected ? "text-turquesa" : "text-zinc-400"}`}>
                   {detected?.name ?? "Detectando…"}
                 </div>
               )}
@@ -767,12 +767,12 @@ export default function Trainer({
           <button
             onClick={() => startCamera()}
             disabled={status !== "ready"}
-            className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black transition hover:bg-lime-300 disabled:opacity-40"
+            className="rounded-lg bg-turquesa px-4 py-2 font-semibold text-grafito transition hover:bg-turquesa-claro disabled:opacity-40"
           >
             {mode === "camera" ? "Reiniciar cámara" : "Abrir cámara"}
           </button>
           <label
-            className={`cursor-pointer rounded-lg border border-white/15 px-4 py-2 font-semibold transition hover:bg-white/5 ${status !== "ready" ? "pointer-events-none opacity-40" : ""}`}
+            className={`cursor-pointer rounded-lg border border-azul-claro bg-azul px-4 py-2 font-semibold transition hover:bg-azul-claro ${status !== "ready" ? "pointer-events-none opacity-40" : ""}`}
           >
             Subir video
             <input
@@ -787,7 +787,7 @@ export default function Trainer({
             />
           </label>
           {onFinish && (mode !== "idle" || reps.length > 0) && (
-            <button onClick={endWorkout} className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5">
+            <button onClick={endWorkout} className="rounded-lg border border-azul-claro bg-azul px-4 py-2 hover:bg-azul-claro">
               Terminar entrenamiento
             </button>
           )}
@@ -796,7 +796,7 @@ export default function Trainer({
               {circuit?.phase === "work" && (
                 <button
                   onClick={() => circuitAction("end")}
-                  className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black hover:bg-lime-300"
+                  className="rounded-lg bg-turquesa px-4 py-2 font-semibold text-grafito hover:bg-turquesa-claro"
                 >
                   Terminar serie
                 </button>
@@ -806,7 +806,7 @@ export default function Trainer({
                   onClick={() => circuitAction("skip")}
                   disabled={!circuit.canSkip}
                   title={circuit.canSkip ? undefined : "Aún no se cumple el descanso mínimo"}
-                  className="rounded-lg bg-lime-400 px-4 py-2 font-semibold text-black hover:bg-lime-300 disabled:opacity-40"
+                  className="rounded-lg bg-turquesa px-4 py-2 font-semibold text-grafito hover:bg-turquesa-claro disabled:opacity-40"
                 >
                   Empezar ya
                 </button>
@@ -815,11 +815,11 @@ export default function Trainer({
                 onClick={() => {
                   if (!routine || confirm(`¿Reiniciar «${routine.name}» desde el principio?`)) resetSession();
                 }}
-                className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5"
+                className="rounded-lg border border-azul-claro bg-azul px-4 py-2 hover:bg-azul-claro"
               >
                 {routine ? "Reiniciar rutina" : "Reiniciar conteo"}
               </button>
-              <button onClick={stop} className="rounded-lg border border-white/15 px-4 py-2 hover:bg-white/5">
+              <button onClick={stop} className="rounded-lg border border-azul-claro bg-azul px-4 py-2 hover:bg-azul-claro">
                 Detener
               </button>
             </>
@@ -827,7 +827,7 @@ export default function Trainer({
           {mode === "camera" && (
             <button
               onClick={switchCamera}
-              className="rounded-lg border border-white/15 px-3 py-2 text-sm hover:bg-white/5"
+              className="rounded-lg border border-azul-claro bg-azul px-3 py-2 text-sm hover:bg-azul-claro"
               title="Cambiar entre cámara frontal y trasera"
             >
               🔄 {facing === "user" ? "Usar trasera" : "Usar frontal"}
@@ -835,13 +835,13 @@ export default function Trainer({
           )}
           <button
             onClick={cycleVoice}
-            className="ml-auto rounded-lg border border-white/15 px-3 py-2 text-sm hover:bg-white/5"
+            className="ml-auto rounded-lg border border-azul-claro bg-azul px-3 py-2 text-sm hover:bg-azul-claro"
             title="En vivo: te corrige mientras te mueves · Solo conteo · Apagada"
           >
             🔊 Voz: {VOICE_LABEL[voiceMode]}
           </button>
         </div>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error && <p className="text-sm text-rojo">{error}</p>}
       </section>
 
       {/* Panel lateral */}
@@ -862,7 +862,7 @@ export default function Trainer({
           {hud.inPosition && (
             <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
               {Object.entries(hud.angles).map(([k, v]) => (
-                <div key={k} className="rounded-lg bg-black/40 py-2">
+                <div key={k} className="rounded-lg bg-grafito/40 py-2">
                   <dt className="text-xs capitalize text-zinc-400">{k}</dt>
                   <dd className="text-lg font-semibold tabular-nums">{Math.round(v)}°</dd>
                 </div>
@@ -876,7 +876,7 @@ export default function Trainer({
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">{routine.name}</h2>
               {sets.length > 0 && (
-                <button onClick={downloadCsv} className="rounded-lg border border-white/15 px-2 py-1 text-xs hover:bg-white/5">
+                <button onClick={downloadCsv} className="rounded-lg border border-azul-claro bg-azul px-2 py-1 text-xs hover:bg-azul-claro">
                   Descargar CSV
                 </button>
               )}
@@ -909,7 +909,7 @@ export default function Trainer({
                       key={`${bi}-${s.id}`}
                       className={
                         circuit?.phase === "work" && circuit.block === bi + 1 && circuit.step === i + 1
-                          ? "text-lime-400"
+                          ? "text-turquesa"
                           : undefined
                       }
                     >
@@ -949,11 +949,11 @@ export default function Trainer({
         <div className="rounded-2xl border border-white/10 bg-zinc-900/60 p-4">
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-zinc-400">Sesión</h2>
           <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-lg bg-black/40 py-3">
+            <div className="rounded-lg bg-grafito/40 py-3">
               <div className="text-xs text-zinc-400">Repeticiones</div>
               <div className="text-3xl font-bold tabular-nums">{reps.length}</div>
             </div>
-            <div className="rounded-lg bg-black/40 py-3">
+            <div className="rounded-lg bg-grafito/40 py-3">
               <div className="text-xs text-zinc-400">Calificación</div>
               <div className={`text-3xl font-bold tabular-nums ${avg === null ? "" : scoreColor(avg)}`}>
                 {avg ?? "—"}
@@ -996,7 +996,7 @@ export default function Trainer({
           ) : (
             <ol className="space-y-2">
               {[...reps].reverse().map((r, i) => (
-                <li key={reps.length - i} className="rounded-lg bg-black/40 px-3 py-2">
+                <li key={reps.length - i} className="rounded-lg bg-grafito/40 px-3 py-2">
                   <div className="flex items-baseline justify-between">
                     <span className="text-sm text-zinc-400">
                       {r.exerciseName ? `${r.exerciseName} ` : ""}#{r.index} · {(r.durationMs / 1000).toFixed(1)} s
@@ -1010,7 +1010,7 @@ export default function Trainer({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-1 text-xs text-emerald-400">Técnica limpia</p>
+                    <p className="mt-1 text-xs text-turquesa">Técnica limpia</p>
                   )}
                 </li>
               ))}

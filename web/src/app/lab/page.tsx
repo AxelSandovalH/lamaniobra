@@ -14,11 +14,11 @@ export default function Home() {
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-lime-400">La Maniobra · Laboratorio del coach</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-turquesa">La Maniobra · Laboratorio del coach</p>
           <h1 className="text-3xl font-bold tracking-tight">Entrenador IA de calistenia</h1>
           <Link
             href="/"
-            className="mt-3 inline-block rounded-full bg-lime-400 px-4 py-2 text-sm font-bold text-black hover:bg-lime-300"
+            className="mt-3 inline-block rounded-full bg-turquesa px-4 py-2 text-sm font-bold text-grafito hover:bg-turquesa-claro"
           >
             ← Ir a la app
           </Link>
@@ -35,7 +35,7 @@ export default function Home() {
               onClick={() => setExerciseId(id as ExerciseId)}
               className={
                 id === exerciseId
-                  ? "rounded-full bg-lime-400 px-3 py-1 text-sm font-semibold text-black"
+                  ? "rounded-full bg-turquesa px-3 py-1 text-sm font-semibold text-grafito"
                   : "rounded-full border border-white/10 px-3 py-1 text-sm text-zinc-400 transition hover:bg-white/5"
               }
             >
