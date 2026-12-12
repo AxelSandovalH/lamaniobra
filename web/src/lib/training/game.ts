@@ -70,6 +70,9 @@ export function setBonus(sets: readonly CircuitSet[]): number {
   }, 0);
 }
 
+/** Nivel del atleta: subir del nivel n al n + 1 cuesta 500 × n XP. */
+export const levelFor = (xp: number): number => Math.floor((1 + Math.sqrt(1 + Math.max(0, xp) / 62.5)) / 2);
+
 export interface ExerciseRecord {
   name: string;
   maxReps: number;

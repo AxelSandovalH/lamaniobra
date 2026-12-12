@@ -1,7 +1,7 @@
 import sys, numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, map_coordinates
-wide='ancho' in sys.argv; W0,H0=(1280,720) if wide else (800,1200); SS=2; W,H=W0*SS,H0*SS; TAU=2*np.pi
+capa=sys.argv[1]; wide=False; W0,H0=900,680; SS=2; W,H=W0*SS,H0*SS; TAU=2*np.pi
 rn=np.random.default_rng(11); INK=np.array([20,12,18])/255.
 hexc=lambda s:np.array([int(s[i:i+2],16) for i in (1,3,5)])/255.
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32); X,Y=xx/SS,yy/SS
@@ -9,7 +9,7 @@ def noise(q,seed,ar=1):
     r=np.random.default_rng(seed); k=4; n=gaussian_filter(r.standard_normal((H//k+1,W//k+1)),(q/k*SS,q*ar/k*SS),mode='reflect'); n/=n.std(); return map_coordinates(n,[yy/k,xx/k],order=1,mode='nearest').astype(np.float32)
 fine=gaussian_filter(rn.standard_normal((H,W)),1.1).astype(np.float32); fine/=fine.std(); mot=noise(14,3)
 XX,YYY=X,Y; IM=lambda: img
-img=np.ones((H,W,3),np.float32)*hexc('#efdfba'); ink=np.zeros((H,W),np.float32)
+img=np.ones((H,W,3),np.float32)*(1. if sys.argv[2]=='b' else 0.); ink=np.zeros((H,W),np.float32)
 def over(mask,col,a=1.):
     global img
     m=(mask*a)[...,None]; img=img*(1-m)+np.asarray(col,dtype=np.float32)*m
@@ -25,55 +25,8 @@ def stroke(P,w,taper=True,close=False,wob=.5,seed=0):
 def begin():
     global II,DI; II=Image.new('L',(W,H)); DI=ImageDraw.Draw(II)
 def end(a=1.): over(np.asarray(II,np.float32)/255*np.clip(.97+.05*fine,0,1),INK,a)
-# ---------- Papel, cielo degradado a mano (bokashi), sol
-vio,car,tur,azu,dor=[hexc(c) for c in ('#3a0f63','#a30f1c','#2a9d92','#14326f','#d9a92b')]
-hy=Y/H0; g=np.clip(1-(hy+.018*mot*.5)/(.40 if not wide else .5),0,1)**1.25; over(g,vio,.97)
-g=np.clip(1-np.abs(hy-.52+.01*mot)/.3,0,1)**1.4; over(g,hexc('#e59a5e'),.42)
-sx,sy,sr=(400,452,268) if not wide else (395,318,262)
-d=np.hypot(X-sx,Y-sy); m=np.clip((sr-d)*SS+.5,0,1); over(m,car); over(m*np.clip((Y-sy+sr*.1)/(sr*1.0),0,1)**1.2,hexc('#e8763a'),.75)
-begin(); a=np.linspace(0,TAU,400); stroke(np.stack([sx+np.cos(a)*sr,sy+np.sin(a)*sr],1),2.2,taper=False); end(.85)
-# ---------- Nubes doradas de biombo, en bandas de puntas redondas
-def banda(x0,x1,y,h,seed):
-    r=np.random.default_rng(seed); P=[]; th=h/2
-    a=np.linspace(np.pi/2,3*np.pi/2,24); b=np.linspace(-np.pi/2,np.pi/2,24)
-    P=[(x0+th+np.cos(q)*th,y+np.sin(q)*th) for q in a]+[(x1-th+np.cos(q)*th,y+np.sin(q)*th) for q in b]; return np.array(P)
-def nubes(L,seed):
-    M=np.zeros((H,W),np.float32); 
-    for x0,x1,y,h in L: M=np.maximum(M,poly(banda(x0,x1,y,h,0)))
-    M=(gaussian_filter(M,7*SS/2)>.5).astype(np.float32); M=gaussian_filter(M,.8)
-    leaf=.5+.5*np.sign(np.sin(X/23+.3)*np.sin(Y/23+1.1)); gold=dor*(1+.045*(leaf-.5)[...,None]+.035*mot[...,None]+.03*fine[...,None]); img[:]=img*(1-M[...,None])+gold*M[...,None]
-    e=gaussian_filter(M,1.2*SS); ed=np.clip(1-np.abs(e-.5)*5.2,0,1); over(ed,INK,.92)
-    i2=gaussian_filter(M,5*SS); ed=np.clip(1-np.abs(i2-.80)*28,0,1)*M; over(ed,INK,.5)
-if not wide:
-    nubes([(-60,250,118,46),(-60,180,158,44),(40,330,86,34)],1); nubes([(520,900,196,48),(600,900,236,44),(470,700,168,32)],2); nubes([(-80,150,640,46),(-80,96,682,44)],3); nubes([(680,900,596,46),(730,900,638,44)],4)
-else:
-    nubes([(-60,200,92,42),(-60,130,130,42),(60,290,62,32)],1); nubes([(590,1010,120,48),(700,1400,162,46),(640,820,90,32),(930,1400,124,40)],2); nubes([(1010,1400,486,46),(1080,1400,528,46)],3)
-# aves
-begin()
-for x,y,s in ([(590,96,17),(632,70,12),(662,104,10)] if not wide else [(470,52,15),(508,34,11),(800,232,12)]):
-    a=np.linspace(0,1,20)
-    for sg in (1,-1): stroke(np.stack([x+sg*a*s,y-np.sin(a*np.pi*.75)*s*.55+a*s*.1],1),2.6)
-over(np.asarray(II,np.float32)/255,hexc('#efdfba'),.95)
-# ---------- Mar de escamas (seigaiha) con volutas, como las nubes de la app
-def puff(cx,cy,r,col,vol,seed):
-    a0,a1,b0,b1=[int(np.clip(q,0,l)) for q,l in (((cy-r-3)*SS,H),((cy+r+3)*SS,H),((cx-r-3)*SS,W),((cx+r+3)*SS,W))]
-    if a1<=a0 or b1<=b0: return
-    X,Y,img=XX[a0:a1,b0:b1],YYY[a0:a1,b0:b1],IM()[a0:a1,b0:b1]
-    d=np.hypot(X-cx,Y-cy); m=np.clip((r-d)*SS+.5,0,1); sh=np.clip((Y-cy+r)/(2*r),0,1)[...,None]; c=np.asarray(col)*(1.16-.42*sh)
-    img[:]=img*(1-m[...,None])+c*m[...,None]
-    e=np.clip((r*.028-np.abs(d-r*.985))*SS+.5,0,1)
-    if vol:
-        an=np.arctan2(Y-cy,X-cx)+seed; k=1-(d/r)**(1/.8); ph=(k*3.2-an/TAU)%1; l=np.abs(ph-.5); e=np.maximum(e,np.clip((.085+.05*np.sin(an*2+seed)-l)*r/3.2*SS*.75,0,1)*m*(d>r*.04))
-    else:
-        for q in range(1,7): d2=np.hypot(X-cx,Y-cy-r*q*.135); rr=r*(1-q*.135); e=np.maximum(e,np.clip((r*(.021-q*.0013)-np.abs(d2-rr))*SS+.5,0,1))
-    img[:]=img*(1-e[...,None]*.95)+INK*e[...,None]*.95
-def mar(y0,rows,seed,rad):
-    r=np.random.default_rng(seed); cols=[hexc('#1f8b84'),azu,hexc('#45197a'),hexc('#1a6570'),hexc('#79122c'),hexc('#1f4583'),hexc('#371063'),azu]
-    for j in range(rows):
-        R=rad*(1+.22*j); y=y0+j*rad*.82; x=-R*r.uniform(0,1)
-        while x<W0+R: q=R*r.uniform(.78,1.18); puff(x,y+r.uniform(-.16,.16)*R,q,cols[r.integers(len(cols))],r.uniform()<.3,r.uniform(0,6)); x+=q*1.28
 # ---------- Paralela
-C=(400,600,560) if not wide else (392,392,492)   # centro y ancho en pantalla
+C=(440,352,640)   # centro y ancho en pantalla
 yaw,pit=np.radians(-31),np.radians(21); D=6.2
 def pr(p):
     p=np.atleast_2d(np.asarray(p,float)); x,y,z=p[:,0],p[:,1]-.36,p[:,2]; x,z=x*np.cos(yaw)+z*np.sin(yaw),-x*np.sin(yaw)+z*np.cos(yaw); y,z=y*np.cos(pit)-z*np.sin(pit),y*np.sin(pit)+z*np.cos(pit); f=D/(D-z); return np.stack([C[0]+x*f*C[2]*.72,C[1]-y*f*C[2]*.72],1)
@@ -106,9 +59,30 @@ def tapa(zf,seed,kn):
     m=cara(P,ord_,uv,LIGHT,seed,kn); begin()
     for j,q in enumerate(ej): stroke(q,3.0,taper=False,close=True,seed=seed*9+j)
     stroke(pr(P),5.2,taper=False,close=True,seed=seed+3); end()
+    cx,cy=0,.345; chico=lambda k,d=0:[(cx+(x-cx)*k,cy+(y-cy)*k+d,zf) for x,y in V2]
+    begin(); stroke(pr(chico(.895)),2.3,taper=False,close=True,seed=seed+4); end(.85)
+    begin(); stroke(pr(chico(.872)),1.5,taper=False,close=True,seed=seed+5); over(np.asarray(II,np.float32)/255,hexc('#ffe9b8'),.75)
+    # trama junto al canto, en sombra
+    begin()
+    for i in range(34):
+        x=-.47+i*.0285; q=pr([(x,.012,zf),(x+.028,.05+.018*np.sin(i*1.7),zf)]); stroke(q,1.7,seed=i)
+    for i in range(15):
+        y=.06+i*.024; stroke(pr([(.488,y,zf),(.455-.01*np.sin(i*2),y+.018,zf)]),1.6,seed=i)
+    end(.7)
+    for x,y in ((-.405,.40),(.405,.40),(-.175,.60),(.175,.60),(-.405,.075),(.405,.075)): clavo(x,y,zf)
+    # muesca y golpes de uso
+    begin()
+    for x,y,l in ((-.33,.62-.04,.03),(.27,.2,.05),(-.1,.12,.04),(.12,.56,.035)): stroke(pr([(x,y,zf),(x+l,y+.008,zf)]),2,seed=3)
+    end(.8)
+    agua=poly(pr(P))*np.clip(1-(inv(P,uv)[1]-.10-.012*np.sin(inv(P,uv)[0]*31))/.10,0,1); over(agua,hexc('#1d3a5c'),.5)
+def inv(P,uv):
+    Hm=np.linalg.inv(homo(uv,pr([P[0],P[1],P[4],P[5]]))); w=Hm[2,0]*X+Hm[2,1]*Y+Hm[2,2]; return (Hm[0,0]*X+Hm[0,1]*Y+Hm[0,2])/w,(Hm[1,0]*X+Hm[1,1]*Y+Hm[1,2])/w
+def disco(x,y,z,r): a=np.linspace(0,TAU,40); return pr(np.stack([x+np.cos(a)*r,y+np.sin(a)*r,np.full_like(a,z)],1))
+def clavo(x,y,z):
+    over(poly(disco(x+.004,y-.006,z,.026)),hexc('#4a2408'),.6); over(poly(disco(x,y,z,.023)),hexc('#d9a233')); over(poly(disco(x-.005,y+.006,z,.011)),hexc('#fff0b0'),.9); begin(); stroke(disco(x,y,z,.023),2.2,taper=False,close=True,wob=0); end()
 def cara(P,o,uv,base,seed,kn):
     Q=pr(o); m=poly(pr(P)); Hm=np.linalg.inv(homo(uv,Q)); w=Hm[2,0]*X+Hm[2,1]*Y+Hm[2,2]; u=(Hm[0,0]*X+Hm[0,1]*Y+Hm[0,2])/w; v=(Hm[1,0]*X+Hm[1,1]*Y+Hm[1,2])/w
-    f=v*27+.9*np.sin(u*3.1+seed)+.5*np.sin(u*6.3+seed*2)+.6*np.sin(v*9+seed)
+    f=v*34+.9*np.sin(u*3.1+seed)+.5*np.sin(u*6.3+seed*2)+.6*np.sin(v*9+seed)
     for kx,ky,ks in kn: f=f+3.4*np.exp(-np.hypot((u-kx)/ks/2.3,(v-ky)/ks)**2)
     l=np.abs((f%1)-.5); th=.075+.06*np.sin(u*9+np.floor(f)*2.4+seed); gr=np.clip((th-l)/.05+.5,0,1)
     col=np.asarray(base)*(1+.05*np.sin(np.floor(f)*2.3)[...,None]+.03*mot[...,None]); bk=np.clip((.42-v)/.5,0,1)**1.1; col=col*(1-bk[...,None])+hexc('#a9582a')*bk[...,None]
@@ -119,22 +93,24 @@ def barra(z0,z1):
     s=np.arcsin(np.clip(v*2-1,-1,1))/np.pi+.5; col=DARK*(1-np.clip(s*1.9,0,1))[...,None]+TOP*np.clip(s*1.9,0,1)[...,None]; img[:]=img*(1-m[...,None])+col*m[...,None]
     f=s*11+.25*np.sin(u*5)+.16*np.sin(u*13+1); l=np.abs((f%1)-.5); gr=np.clip((.075+.06*np.sin(u*8+np.floor(f)*2)-l)/.05+.5,0,1)*(np.sin(u*7+np.floor(f)*2.2)>-.55); over(m*gr,hexc('#5b2a12'),.75)
     sh=np.clip(1-u/.16,0,1) if True else 0; over(m*sh,hexc('#3b1422'),.45); begin(); stroke([A[ia],B[ib]],4,taper=False,seed=4); stroke([A[ja],B[jb]],4.6,taper=False,seed=5); stroke(B,3,taper=False); end()
+def seg(z0,z1,col0,col1,r=1.):
+    a=np.linspace(0,TAU,120); c=lambda z:pr(np.stack([np.cos(a)*RB*r,YB+np.sin(a)*RB*r,np.full_like(a,z)],1)); A,B=c(z0),c(z1); dr=B.mean(0)-A.mean(0); n=np.array([-dr[1],dr[0]]); n/=np.linalg.norm(n); ia,ja,ib,jb=np.argmax(A@n),np.argmin(A@n),np.argmax(B@n),np.argmin(B@n)
+    m=np.maximum(poly([A[ia],B[ib],B[jb],A[ja]]),np.maximum(poly(A),poly(B))); s=((X-A.mean(0)[0])*n[0]+(Y-A.mean(0)[1])*n[1])/(A[ia]@n-A.mean(0)@n); s=np.clip(s if n[1]>0 else -s,-1,1); t=np.clip(.5+.75*s-.1,0,1)[...,None]; img[:]=img*(1-m[...,None])+(hexc(col1)*(1-t)+hexc(col0)*t)*m[...,None]; over(m*np.clip(1-np.abs(s+.45)/.13,0,1),hexc('#ffffff'),.3)
+    begin(); stroke([A[ia],B[ib]],3,taper=False); stroke([A[ja],B[jb]],3,taper=False); vis=np.roll(B,-ib,0); stroke(B,2.4,taper=False,close=True); end()
+def cordon(z0,z1,n):
+    for i in range(n): k=z0+(z1-z0)*i/n; seg(k,k+(z1-z0)/n*1.02,'#2a0a52' if i%5 else '#8a5a12','#9150dc' if i%5 else '#f6d368',1.1)
 def tope(z):
     a=np.linspace(0,TAU,180); c=lambda r:pr(np.stack([np.cos(a)*r,YB+np.sin(a)*r,np.full_like(a,z)],1)); over(poly(c(RB)),hexc('#f0c684')); begin()
     for i,q in enumerate((.8,.6,.41,.24,.09)): stroke(c(RB*q)+[q*2.,-q*1.5],1.7,taper=False,wob=.8,seed=i)
     P=c(RB); stroke(P,4.4,taper=False,close=True); cc=c(0.0001).mean(0); 
     for an in (.5,2.4,4.4): stroke([cc+(P[int(an/TAU*179)]-cc)*.35,cc+(P[int(an/TAU*179)]-cc)*.93],1.8)
     end()
-base=pr([(0,0,0)])[0,1]
-over(np.clip((Y-base-12)/6,0,1),hexc('#1c0b33'))
-mar(base-(20 if not wide else 34),2,5,52 if not wide else 44)
+
 zf=LZ/2
-tapa(-zf+TH,2,[(.12,.2,.07)]); barra(-zf+TH,zf-TH); tapa(zf,6,[(-.27,.16,.06),(.33,.42,.05)]); tope(zf)
-mar(base+(150 if not wide else 128),5 if not wide else 3,8,58 if not wide else 48)
-# ---------- Impresión: fibra del papel, veta del taco y tinta pareja
-tac=np.sin(Y*1.1+3*noise(40,31,6)+2*noise(12,32,8)); img*= (1+.018*tac+.02*fine+.022*mot)[...,None]
-fib=np.zeros((H,W),np.float32); fi=Image.new('L',(W,H)); df=ImageDraw.Draw(fi)
-for _ in range(420): x,y=rn.uniform(0,W),rn.uniform(0,H); a=rn.uniform(0,TAU); l=rn.uniform(14,60); c=rn.uniform(-.6,.6); df.line([(x+np.cos(a+c*t)*l*t,y+np.sin(a+c*t)*l*t) for t in np.linspace(0,1,8)],fill=int(rn.uniform(30,90)),width=2)
-fib=gaussian_filter(np.asarray(fi,np.float32)/255,.8); img=img*(1-fib[...,None]*.35)+hexc('#f7ecd0')*fib[...,None]*.35
-r=np.hypot((X/W0-.5)/.75,(Y/H0-.5)/.78); img*=(1-.35*np.clip(r-.55,0,1))[...,None]
-Image.fromarray((np.clip(img,0,1)*255).astype(np.uint8)).resize((W0,H0),Image.LANCZOS).save(f"out/paralela{'-ancho' if wide else ''}.png")
+if capa=='atras': tapa(-zf+TH,2,[(.12,.2,.07),(-.3,.3,.05)])
+elif capa=='barra': seg(-zf+TH,-zf+TH+.05,'#8a5a12','#f6d368',1.16); barra(-zf+TH+.05,zf-TH); cordon(-zf+TH+.2,zf-TH-.2,17); seg(zf-TH-.05,zf-TH,'#8a5a12','#f6d368',1.16)
+else:
+    tapa(zf,6,[(-.27,.16,.06),(.33,.40,.05),(.05,.07,.04)])
+    over(poly(disco(0,YB,zf,RB*1.2)),hexc('#d9a233')); over(poly(disco(0,YB,zf,RB*1.2))*np.clip((Y-pr([(0,YB,zf)])[0,1])/40,0,1),hexc('#8a5210'),.8); begin(); stroke(disco(0,YB,zf,RB*1.2),4,taper=False,close=True); end(); tope(zf)
+    for k in range(8): q=k/8*TAU+.2; clavo(np.cos(q)*RB*1.1,YB+np.sin(q)*RB*1.1,zf) if 0 else None
+np.save(f'out/par-{capa}-{sys.argv[2]}.npy',img.astype(np.float32)); print('lineas de agua',pr([(-.5,.1,zf),(.5,.1,zf),(-.5,.1,-zf+TH),(.5,.1,-zf+TH)]).round())

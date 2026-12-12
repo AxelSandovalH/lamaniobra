@@ -1,16 +1,21 @@
 # Pinturas del menú
 
-Generan las imágenes de `public/arte/menu` (cada una en vertical y, con `ancho`, en horizontal).
+Generan las imágenes de `public/arte/menu`. Todas se dibujan por código, con pincel de tinta
+(`tinta.py`) al estilo del grabado japonés. El movimiento (mar, nubes, brillo del rubí, llama y
+signos) no está aquí: lo hacen `Estampa.tsx` y `Grove.tsx` en el navegador.
 
-- `ojo.js` + `ojo.py`: medallón modelado en three.js y calculado con trazado de luz (Mitsuba).
-- `pergamino.py` + `oleo.py`: escena en Mitsuba con acabado de pintura al óleo.
-- `paralela.py`: grabado japonés dibujado por código.
+- `paisaje.py` + `flora.py`: el paisaje por capas (cielo, luna con el volcán nevado, nubes, pinos, suelo y los árboles de enfrente).
+- `fondos.py`: el fondo de cada tabla.
+- `collar.py`: el collar del ojo.
+- `paralela.py` + `paralela-junta.py`: la paralela en tres capas (tapa de atrás, barra y tapa de enfrente), para que el mar pase entre ellas.
+- `pergamino.py`: el pergamino sobre su cojín y, aparte, la vela sin llama.
 
-Para repetirlas, en una carpeta de trabajo con estos archivos y las subcarpetas `m` y `out`:
+Para repetirlas, en una carpeta de trabajo con estos archivos y una subcarpeta `out`:
 
-1. `pip install mitsuba numpy scipy pillow` y `npm i three@0.170 esbuild`.
-2. `npx esbuild modelos.js --bundle --platform=node --outfile=modelos.cjs` y `node modelos.cjs`.
-3. `python ojo.py 1 420`, `python pergamino.py 1 420`, `python paralela.py`; y las tres otra vez añadiendo `ancho`. Los números son la escala y la calidad.
-4. `python publicar.py <carpeta web/public/arte/menu>`.
+1. `pip install numpy scipy pillow skia-python`.
+2. `python paisaje.py`, `python fondos.py` y `python collar.py`.
+3. `python pergamino.py rollo` y `python pergamino.py vela`.
+4. `python paralela.py atras b`, `python paralela.py atras n`, lo mismo con `barra` y `frente`, y al final `python paralela-junta.py`.
+5. Copiar los `.webp` de `out` a `web/public/arte/menu`.
 
-`pergamino.py` necesita `PetitFormalScript.ttf` (Google Fonts) al lado y la fuente Segoe UI Symbol de Windows.
+`pergamino.py` necesita `PetitFormalScript.ttf` (Google Fonts) al lado.

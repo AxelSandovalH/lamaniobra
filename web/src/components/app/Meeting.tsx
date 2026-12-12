@@ -21,6 +21,10 @@ const says = (step: Step, name: string): string =>
     start: "Entonces, *con que comenzaremos?*",
   })[step];
 
+/** Gestos de Lam (los dibujos están en Arrival.tsx). */
+export type Pose = "firme" | "piensa" | "explica" | "lamenta";
+const POSE: Record<Step, Pose> = { who: "piensa", confirm: "firme", lam: "explica", company: "firme", start: "piensa" };
+
 const finePointer = () => window.matchMedia("(pointer: fine)").matches;
 
 function GoogleButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
@@ -48,6 +52,7 @@ export function Meeting({
   returning,
   draft,
   notice,
+  onPose,
   onAccount,
   onBack,
   onDone,
@@ -58,6 +63,7 @@ export function Meeting({
   /** Lo que ya se había escrito en el login. */
   draft: { email: string; password: string };
   notice: string | null;
+  onPose: (pose: Pose) => void;
   onAccount: (account: Account) => void;
   onBack: () => void;
   onDone: () => void;
@@ -75,6 +81,9 @@ export function Meeting({
   const registered = index >= STEPS.indexOf("lam");
   const last = step === "start";
 
+  // Si algo del registro está mal, Lam se lleva la mano a la cara.
+  const pose = problem ? "lamenta" : POSE[step];
+  useEffect(() => onPose(pose), [onPose, pose]);
   useEffect(() => {
     if (step === "who") loadGoogle().catch(() => {});
   }, [step]);

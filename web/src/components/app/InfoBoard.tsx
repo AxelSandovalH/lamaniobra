@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { MEDAL_INFO, type Medal, type Progress } from "@/lib/training/game";
 import { Screen, TopBar } from "./ui";
 
@@ -12,7 +13,7 @@ function scoreColor(s: number) {
 }
 
 /** Tablero de progreso: todo lo guardado en este dispositivo, en una sola pantalla. */
-export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; onBack: () => void; onTrain: () => void }) {
+export function InfoBoard({ progress, onBack, onTrain, tools }: { progress: Progress; onBack: () => void; onTrain: () => void; tools?: ReactNode }) {
   const history = progress.history ?? [];
   // eslint-disable-next-line react-hooks/purity -- la ventana de "esta semana" se calcula al pintar
   const now = Date.now();
@@ -97,6 +98,7 @@ export function InfoBoard({ progress, onBack, onTrain }: { progress: Progress; o
       <button onClick={onTrain} className="rounded-2xl bg-turquesa py-4 text-xl font-black text-grafito hover:bg-turquesa-claro">
         🏋️ Entrenar
       </button>
+      {tools && <div className="flex justify-center gap-2 text-sm text-zinc-400">{tools}</div>}
     </Screen>
   );
 }

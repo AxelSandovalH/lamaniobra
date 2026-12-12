@@ -206,35 +206,10 @@ export default function App() {
         name={name}
         xp={progress.totalXp}
         onPick={goMode}
-        drawers={
-          <>
-            <Link href="/lab" className="cajon">
-              Laboratorio
-            </Link>
-            {process.env.NODE_ENV === "development" && (
-              <button
-                type="button"
-                className="cajon"
-                onClick={() => {
-                  setResults(demoResults());
-                  setView("results");
-                }}
-              >
-                Demo
-              </button>
-            )}
-            <button
-              type="button"
-              className="cajon"
-              onClick={() => {
-                saveUser(null);
-                setView("login");
-              }}
-            >
-              Cerrar sesión
-            </button>
-          </>
-        }
+        onLogout={() => {
+          saveUser(null);
+          setView("login");
+        }}
       />
     );
   }
@@ -381,7 +356,32 @@ export default function App() {
   }
 
   if (view === "info") {
-    return <InfoBoard progress={progress} onBack={() => setView("menu")} onTrain={() => setView("routine-focus")} />;
+    return (
+      <InfoBoard
+        progress={progress}
+        onBack={() => setView("menu")}
+        onTrain={() => setView("routine-focus")}
+        tools={
+          <>
+            <Link href="/lab" className="px-3 py-2 underline">
+              Laboratorio
+            </Link>
+            {process.env.NODE_ENV === "development" && (
+              <button
+                type="button"
+                className="px-3 py-2 underline"
+                onClick={() => {
+                  setResults(demoResults());
+                  setView("results");
+                }}
+              >
+                Demo
+              </button>
+            )}
+          </>
+        }
+      />
+    );
   }
 
   return null;
