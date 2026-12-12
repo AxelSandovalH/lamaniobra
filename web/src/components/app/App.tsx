@@ -15,13 +15,14 @@ import {
   saveProgress,
   summarize,
 } from "@/lib/training/game";
+import { Altar } from "./Altar";
 import { Arrival } from "./Arrival";
 import { CameraSwitcher, type AppMode } from "./CameraSwitcher";
 import { MOVEMENTS, movementInfo, type MovementId } from "./catalog";
 import { InfoBoard } from "./InfoBoard";
 import { Landing } from "./Landing";
 import { demoResults, ResultsScreen, type Results } from "./Results";
-import { Grid, Logo, Option, Screen, Title, TopBar } from "./ui";
+import { Grid, Option, Screen, Title, TopBar } from "./ui";
 
 const USER_KEY = "lamaniobra:user:v1";
 const USER_EVENT = "lamaniobra:user";
@@ -200,53 +201,41 @@ export default function App() {
 
   if (view === "menu") {
     const name = user?.name || user?.email.split("@")[0] || "atleta";
-    const modes: [AppMode, string, string, string][] = [
-      ["analysis", "🔍", "Análisis", "Elige un movimiento y valida tu técnica"],
-      ["routine", "🏋️", "Rutina", "Entrenamiento guiado por voz"],
-      ["info", "📊", "Info", "Tu progreso, récords y medallas"],
-    ];
     return (
-      <Screen>
-        <header className="flex items-center gap-3">
-          <Logo size={44} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-zinc-400">Hola,</p>
-            <p className="truncate text-xl font-black">{name}</p>
-          </div>
-          <span className="rounded-full bg-azul px-3 py-1 text-sm font-bold text-dorado">⚡ {progress.totalXp}</span>
-        </header>
-        <Title title="¿Qué hacemos hoy?" />
-        <Grid cols={1}>
-          {modes.map(([m, emoji, title, hint]) => (
-            <Option key={m} emoji={emoji} title={title} hint={hint} onClick={() => goMode(m)} />
-          ))}
-        </Grid>
-        <div className="flex items-center justify-between text-xs text-zinc-300">
-          <Link href="/lab" className="underline">
-            Laboratorio del coach
-          </Link>
-          {process.env.NODE_ENV === "development" && (
+      <Altar
+        name={name}
+        xp={progress.totalXp}
+        onPick={goMode}
+        drawers={
+          <>
+            <Link href="/lab" className="cajon">
+              Laboratorio
+            </Link>
+            {process.env.NODE_ENV === "development" && (
+              <button
+                type="button"
+                className="cajon"
+                onClick={() => {
+                  setResults(demoResults());
+                  setView("results");
+                }}
+              >
+                Demo
+              </button>
+            )}
             <button
-              className="underline"
+              type="button"
+              className="cajon"
               onClick={() => {
-                setResults(demoResults());
-                setView("results");
+                saveUser(null);
+                setView("login");
               }}
             >
-              Demo de resultados
+              Cerrar sesión
             </button>
-          )}
-          <button
-            className="rounded-full bg-rojo px-3 py-1 font-bold text-white hover:brightness-110"
-            onClick={() => {
-              saveUser(null);
-              setView("login");
-            }}
-          >
-            Cerrar sesión
-          </button>
-        </div>
-      </Screen>
+          </>
+        }
+      />
     );
   }
 
