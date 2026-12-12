@@ -19,6 +19,7 @@ import { CameraSwitcher, type AppMode } from "./CameraSwitcher";
 import { MOVEMENTS, movementInfo, type MovementId } from "./catalog";
 import { InfoBoard } from "./InfoBoard";
 import { Landing } from "./Landing";
+import { Login } from "./Login";
 import { demoResults, ResultsScreen, type Results } from "./Results";
 import { Grid, Logo, Option, PrimaryButton, Screen, Title, TopBar } from "./ui";
 
@@ -94,8 +95,6 @@ export default function App() {
   const user = useMemo<User | null>(() => (userRaw ? (JSON.parse(userRaw) as User) : null), [userRaw]);
 
   const [view, setView] = useState<View>("splash");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [slide, setSlide] = useState(0);
   const [focus, setFocus] = useState<Focus>("push");
   const [level, setLevel] = useState<Level>(1);
@@ -187,51 +186,14 @@ export default function App() {
   }
 
   if (view === "login") {
-    const enter = () => {
-      // Acceso abierto en esta versión: la contraseña no se guarda ni se valida.
-      saveUser({ email: email.trim(), onboarded: false });
-      setPassword("");
-      setSlide(0);
-      setView("onboarding");
-    };
     return (
-      <Screen className="justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Logo size={88} />
-          <Title title="Bienvenido" subtitle="Entra o crea tu cuenta para guardar tu progreso" />
-        </div>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            enter();
-          }}
-        >
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Correo"
-            autoComplete="email"
-            className="rounded-2xl border-2 border-white/10 bg-zinc-900 px-4 py-4 text-lg outline-none focus:border-turquesa"
-          />
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Contraseña"
-            autoComplete="current-password"
-            className="rounded-2xl border-2 border-white/10 bg-zinc-900 px-4 py-4 text-lg outline-none focus:border-turquesa"
-          />
-          <button type="submit" className="rounded-2xl bg-turquesa py-4 text-2xl font-black text-grafito hover:bg-turquesa-claro">
-            Entrar
-          </button>
-          <button type="button" onClick={enter} className="rounded-2xl border-2 border-azul-claro bg-azul py-3 text-lg font-bold hover:bg-azul-claro">
-            Crear cuenta
-          </button>
-        </form>
-        <p className="text-center text-xs text-zinc-500">Versión de prueba: el acceso está abierto.</p>
-      </Screen>
+      <Login
+        onEnter={(email) => {
+          saveUser({ email, onboarded: false });
+          setSlide(0);
+          setView("onboarding");
+        }}
+      />
     );
   }
 
@@ -307,7 +269,6 @@ export default function App() {
             className="rounded-full bg-rojo px-3 py-1 font-bold text-white hover:brightness-110"
             onClick={() => {
               saveUser(null);
-              setEmail("");
               setView("login");
             }}
           >

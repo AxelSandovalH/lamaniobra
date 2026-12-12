@@ -29,6 +29,29 @@ export const CHAKRAS: readonly (readonly [number, number, number])[] = [
   [0.54, 0.18, 0.86], // violeta
 ];
 
+/** Ambientes del fondo: los chakras de la landing, o solo tinto y morado para el login. */
+export type Tone = "chakras" | "vino";
+type Rgb = readonly [number, number, number];
+export const TONES: Record<Tone, {
+  /** Color de cada una de las 7 luces. */
+  lights: readonly Rgb[];
+  /** Las dos nubes que siempre cruzan al fondo. */
+  drift: readonly [Rgb, Rgb];
+  /** Oscuridad de base, de la esquina superior izquierda a la inferior derecha. */
+  dark: readonly [Rgb, Rgb];
+}> = {
+  chakras: {
+    lights: CHAKRAS,
+    drift: [[0.88, 0.82, 0.68], [0.24, 0.31, 0.37]],
+    dark: [[0.072, 0.071, 0.074], [0.072, 0.071, 0.074]],
+  },
+  vino: {
+    lights: [[0.66, 0.03, 0.1], [0.44, 0.1, 0.68], [0.74, 0.07, 0.17], [0.34, 0.08, 0.6], [0.58, 0.03, 0.2], [0.56, 0.18, 0.82], [0.46, 0.06, 0.34]],
+    drift: [[0.46, 0.08, 0.2], [0.27, 0.1, 0.44]],
+    dark: [[0.084, 0.014, 0.14], [0.16, 0.004, 0.022]],
+  },
+};
+
 /** Segundos que tarda la luz en recorrer los 7 colores. */
 const CYCLE = 35;
 /** Fracción del ciclo que cada luz está encendida: siempre hay 2 o 3 a la vez. */
@@ -62,12 +85,12 @@ export function auraLights(t: number): AuraLight[] {
 }
 
 /** Color que resulta de mezclar las luces encendidas, para teñir los textos. */
-export function auraTint(lights: AuraLight[]): string {
+export function auraTint(lights: AuraLight[], tone: Tone = "chakras"): string {
   const sum = [0, 0, 0];
   let total = 0.001;
   lights.forEach((l, i) => {
     total += l.power;
-    CHAKRAS[i].forEach((c, k) => (sum[k] += c * l.power));
+    TONES[tone].lights[i].forEach((c, k) => (sum[k] += c * l.power));
   });
   return `rgb(${sum.map((c) => Math.round((c / total) * 255)).join(" ")})`;
 }

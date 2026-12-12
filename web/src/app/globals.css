@@ -96,6 +96,18 @@ body {
 }
 .fantasma.se-va { opacity: 0; }
 
+/* Login: campos y botón en romboide (Rhomb.tsx). */
+.rombo-letra { font-family: var(--font-maniobra), serif; }
+.rombo-marco, .rombo-cuerpo { transition: filter 0.25s ease; }
+button.rombo:hover .rombo-cuerpo { filter: brightness(1.12); }
+.rombo:focus-within .rombo-marco,
+.rombo:focus-visible .rombo-marco { filter: brightness(1.3) drop-shadow(0 0 7px #b57bff); }
+/* El autocompletado del navegador no debe pintar el romboide de otro color. */
+.rombo input:-webkit-autofill {
+  -webkit-text-fill-color: #ffffff;
+  transition: background-color 99999s;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fantasma span { animation: none; }
 }

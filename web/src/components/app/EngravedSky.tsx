@@ -1,19 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { auraLights, auraTime, CHAKRAS, type AuraLight } from "@/components/brand/aura";
+import { auraLights, auraTime, TONES, type AuraLight, type Tone } from "@/components/brand/aura";
 import { drawing, type Line } from "./engravings";
 
 const TAU = Math.PI * 2;
 const INK = "#0c0c11";
-/** Las nubes que siempre están: hueso y pizarra. */
-const BONE = 7;
-const SLATE = 8;
-const FILLS = [...CHAKRAS, [0.88, 0.82, 0.68], [0.24, 0.31, 0.37]].map(
-  (c) => `rgb(${c.map((v) => Math.round(Math.min(1, v * 0.9 + 0.02) * 255)).join(" ")})`,
-);
+/** Las dos nubes que siempre están (hueso y pizarra en la landing) van después de las 7 de color. */
+const PALE = 7;
+const DEEP = 8;
+const fills = (tone: Tone) =>
+  [...TONES[tone].lights, ...TONES[tone].drift].map((c) => `rgb(${c.map((v) => Math.round(Math.min(1, v * 0.9 + 0.02) * 255)).join(" ")})`);
 /** Color de las líneas: el del chakra, aclarado para que se lea sobre lo oscuro. */
-const STROKES = CHAKRAS.map((c) => `rgb(${c.map((v) => Math.round((v * 0.78 + 0.2) * 255)).join(" ")})`);
+const strokes = (tone: Tone) => TONES[tone].lights.map((c) => `rgb(${c.map((v) => Math.round((v * 0.78 + 0.2) * 255)).join(" ")})`);
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number) => {
@@ -153,7 +152,7 @@ const LIFE = 13; // y hasta desvanecerse
  * El cielo de la landing, al estilo de un grabado: nubes con volutas que entran con el color
  * de cada chakra, y líneas de ese mismo color que se dibujan solas y se desvanecen.
  */
-export function EngravedSky() {
+export function EngravedSky({ tone = "chakras" }: { tone?: Tone }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -164,6 +163,8 @@ export function EngravedSky() {
     if (!canvas || !ctx || !sc) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const FILLS = fills(tone);
+    const STROKES = strokes(tone);
     const sprites = FILLS.map((f) => ({ volute: puffSprite(f, true), scale: puffSprite(f, false) }));
     const clouds = new Map<number, Cloud>();
     const cloud = (seed: number) => {
@@ -336,7 +337,7 @@ export function EngravedSky() {
         const span = w + size * 6;
         const trip = (((t * (4 + i * 1.6)) / span + i * 0.37) % 1 + 1) % 1;
         const x = -size * 3 + span * (way > 0 ? trip : 1 - trip);
-        paintCloud(901 + i, i % 2 ? BONE : SLATE, x, h * (0.16 + ((i * 0.39) % 0.8)), size, -way, i % 2 ? 0.7 : 0.85, i % 2 ? 0.45 : 0.6, t);
+        paintCloud(901 + i, i % 2 ? PALE : DEEP, x, h * (0.16 + ((i * 0.39) % 0.8)), size, -way, i % 2 ? 0.7 : 0.85, i % 2 ? 0.45 : 0.6, t);
       }
       // Delante, las del chakra: entran desde su lado, se asientan y se van.
       lights.forEach((l, i) => {
@@ -387,7 +388,7 @@ export function EngravedSky() {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, []);
+  }, [tone]);
 
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
