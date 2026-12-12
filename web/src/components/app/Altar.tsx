@@ -3,12 +3,10 @@
 import { Alegreya, Cinzel, Ma_Shan_Zheng, Pirata_One } from "next/font/google";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppMode } from "./CameraSwitcher";
-import { Emblem } from "@/components/brand/Emblem";
 import { levelFor } from "@/lib/training/game";
 import "./altar.css";
 import { Estampa, type Scene } from "./Estampa";
 import { Grove } from "./Grove";
-import { volute } from "./Rhomb";
 
 /*
  * Menú de selección: un butsudan de madera oscura en un bosque nocturno (Grove.tsx). Sus dos
@@ -48,64 +46,22 @@ const LEAVES: Leaf[] = [
   },
 ];
 
-/** Herraje dorado de esquina, grabado con volutas. */
-function Fitting({ className }: { className: string }) {
-  return (
-    <svg aria-hidden viewBox="0 0 64 64" className={`herraje ${className}`}>
-      <path d="M2 2 H60 C56 7 50 8 46 12 C41 17 35 12 29 16 C22 21 23 27 17 29 C11 32 16 38 12 45 C8 50 7 56 2 60 Z" fill="url(#oro-altar)" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
-      <path d={volute(15, 15, 9, 2, 0.6)} fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
-      <path d={`${volute(34, 9.5, 4.6, 1.5, 2.4)} ${volute(9.5, 34, 4.6, -1.5, -0.8)}`} fill="none" stroke={INK} strokeWidth="1.3" strokeLinecap="round" />
-      <circle cx="51" cy="6.4" r="1.7" fill={INK} />
-      <circle cx="6.4" cy="51" r="1.7" fill={INK} />
-    </svg>
-  );
-}
-const Fittings = () => ["", "-scale-x-100 right-0", "-scale-y-100 bottom-0", "-scale-100 right-0 bottom-0"].map((c) => <Fitting key={c} className={c} />);
+/** Pieza pintada del mueble (tools/arte/mueble.py). */
+const Pieza = ({ name, className }: { name: string; className: string }) => (
+  // eslint-disable-next-line @next/next/no-img-element -- adornos ya optimizados
+  <img src={`/arte/menu/${name}.webp`} alt="" draggable={false} className={className} />
+);
+const Fittings = () => ["", "-scale-x-100 right-0", "-scale-y-100 bottom-0", "-scale-100 right-0 bottom-0"].map((c) => <Pieza key={c} name="esquina" className={`herraje ${c}`} />);
 
 /** Cornisa curva del mueble, con el emblema al centro. */
-function Cornice() {
-  return (
-    <div className="cornisa" aria-hidden>
-      <svg viewBox="0 0 600 74" preserveAspectRatio="none">
-        <path d="M4 14 C90 26 210 20 300 5 C390 20 510 26 596 14 L586 36 C500 44 400 38 300 25 C200 38 100 44 14 36 Z" fill="url(#madera-altar)" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M10 20 C96 31 212 25 300 10 C388 25 504 31 590 20" fill="none" stroke="url(#oro-altar)" strokeWidth="3.4" />
-        <path d="M34 39 C130 45 210 39 300 28 C390 39 470 45 566 39 L560 72 H40 Z" fill="url(#madera-altar)" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-        <path d="M46 66 H554" stroke="url(#oro-altar)" strokeWidth="3" />
-        {Array.from({ length: 23 }, (_, i) => 58 + i * 22).map((x) => (
-          <path key={x} d={`M${x - 8} 62 a8 8 0 0 1 16 0 M${x - 4.5} 62 a4.5 4.5 0 0 1 9 0`} fill="none" stroke="url(#oro-altar)" strokeWidth="1.7" />
-        ))}
-      </svg>
-      <span className="blason">
-        <Emblem size={64} glow={false} />
-      </span>
-    </div>
-  );
-}
-
-/** Tirador de latón de las gavetas. */
-const Pull = () => (
-  <svg aria-hidden viewBox="0 0 60 30" className="tirador">
-    <path d="M14 9 C14 30 46 30 46 9" fill="none" stroke={INK} strokeWidth="7.5" strokeLinecap="round" />
-    <path d="M14 9 C14 30 46 30 46 9" fill="none" stroke="url(#oro-altar)" strokeWidth="4" strokeLinecap="round" />
-    {[14, 46].map((x) => (
-      <circle key={x} cx={x} cy="8" r="5.4" fill="url(#oro-altar)" stroke={INK} strokeWidth="1.8" />
-    ))}
-  </svg>
-);
-
-/** Cadena con borla: se jala para cerrar la sesión. */
-const Chain = () => (
-  <svg aria-hidden viewBox="0 0 24 60" className="cadena">
-    {[5, 15, 25].map((y, i) => (
-      <ellipse key={y} cx="12" cy={y} rx={i % 2 ? 2.4 : 4.6} ry="6.4" fill="none" stroke={INK} strokeWidth="5" />
-    ))}
-    {[5, 15, 25].map((y, i) => (
-      <ellipse key={y} cx="12" cy={y} rx={i % 2 ? 2.4 : 4.6} ry="6.4" fill="none" stroke="url(#oro-altar)" strokeWidth="2.6" />
-    ))}
-    <path d="M12 31 C18 33 20 39 18 46 L20 57 H4 L6 46 C4 39 6 33 12 31 Z" fill="#a3122b" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
-    <path d="M6.4 45 H17.6" stroke="url(#oro-altar)" strokeWidth="3" />
-    <path d="M9 48 V56 M12 48 V56 M15 48 V56" stroke="#4a0616" strokeWidth="1.2" />
-  </svg>
+const Cornice = () => (
+  <div className="cornisa" aria-hidden>
+    <picture>
+      <source media="(orientation: portrait)" srcSet="/arte/menu/cornisa.webp" />
+      <Pieza name="cornisa-ancha" className="techo" />
+    </picture>
+    <Pieza name="emblema" className="blason" />
+  </div>
 );
 
 /** Solo se abre despacio la primera vez; al volver de otra pantalla ya está abierto. */
@@ -135,22 +91,6 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
 
   return (
     <main className={`altar ${opening ? "se-abre" : ""}`}>
-      <svg aria-hidden width="0" height="0" className="absolute">
-        <defs>
-          <linearGradient id="oro-altar" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fff0b8" />
-            <stop offset="0.35" stopColor="#e6b93a" />
-            <stop offset="0.7" stopColor="#a86f16" />
-            <stop offset="1" stopColor="#f2cf63" />
-          </linearGradient>
-          <linearGradient id="madera-altar" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#7a4a2a" />
-            <stop offset="0.35" stopColor="#4a2815" />
-            <stop offset="1" stopColor="#210f08" />
-          </linearGradient>
-        </defs>
-      </svg>
-
       <Grove />
 
       <header className="altar-cabeza">
@@ -185,7 +125,7 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
                 </span>
                 <span className="gaveta">
                   <span className="frente">
-                    <Pull />
+                    <Pieza name="tirador" className="tirador" />
                   </span>
                 </span>
               </button>
@@ -194,20 +134,21 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
           {opening &&
             ["izquierda", "derecha"].map((side) => (
               <div key={side} aria-hidden className={`puerta ${side}`}>
-                <span className="filete" />
-                <Emblem size={200} glow={false} className="mon" />
-                <Fittings />
+                <Pieza name="emblema" className="mon" />
               </div>
             ))}
         </div>
         <footer className="base">
-          <span aria-hidden className="pata" />
+          <Pieza name="pata" className="pata" />
           <button type="button" className={`salida ${pulled === "salir" ? "jalada" : ""}`} onClick={() => pull("salir")}>
-            <span className="frente">Cerrar sesión</span>
-            <Chain />
+            <span className={`frente ${lujo.className}`}>
+              <span className="letrero">Cerrar sesión</span>
+            </span>
+            <Pieza name="cadena" className="cadena" />
           </button>
-          <span aria-hidden className="pata" />
+          <Pieza name="pata" className="pata" />
         </footer>
+        <span aria-hidden className="hierba" />
       </div>
     </main>
   );

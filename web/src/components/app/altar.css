@@ -5,17 +5,16 @@
  */
 .altar {
   --cabeza: 64px;
-  --marco: clamp(5px, 1vmin, 10px);
-  --pa: 43dvh;
+  --marco: clamp(6px, 1.2vmin, 13px);
+  --pa: 41dvh;
   --pl: min(23vw, 30dvh);
-  --co: 58px;
-  --ga: 42px;
-  --ba: 66px;
+  --co: 70px;
+  --ga: 50px;
+  --ba: 70px;
   --pie: 1.4dvh;
   --mueble: calc(var(--pa) + var(--co) + var(--ga) + var(--ba) + var(--marco) * 3 + var(--pie));
   --luna-y: 10px;
   --cumbre: calc((100dvh - var(--mueble) - var(--luna-y)) * 1.9);
-  --veta: repeating-linear-gradient(90deg, rgb(20 8 3 / 0.28) 0 1px, transparent 1px 5px, rgb(255 190 120 / 0.05) 5px 6px, transparent 6px 13px);
   position: relative;
   display: flex;
   height: 100dvh;
@@ -63,71 +62,86 @@
 .altar-mueble { position: relative; z-index: 2; margin: auto auto var(--pie); display: flex; flex-direction: column; align-items: center; }
 /* Sombra sobre el suelo. */
 .altar-mueble::before { content: ""; position: absolute; inset: auto -5% -10px; height: 34px; border-radius: 50%; background: radial-gradient(closest-side, rgb(16 2 8 / 0.85), transparent); }
-.cornisa { position: relative; z-index: 3; width: calc(100% + clamp(20px, 5vmin, 64px)); height: var(--co); margin-bottom: -3px; filter: drop-shadow(0 7px 8px rgb(10 3 4 / 0.65)); }
-.cornisa > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.blason { position: absolute; left: 50%; top: 50%; translate: -50% -50%; filter: drop-shadow(0 0 2px #0c0810) drop-shadow(0 2px 3px #0c0810); }
-.blason svg { width: calc(var(--co) * 0.74); height: calc(var(--co) * 0.74); }
+.cornisa { position: relative; z-index: 3; width: calc(100% + clamp(22px, 8vmin, 90px)); height: var(--co); margin-bottom: -6px; filter: drop-shadow(0 7px 7px rgb(10 3 4 / 0.6)); }
+.techo { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* El emblema va sobre un disco de laca oscura para que el oro resalte. */
+.blason { position: absolute; left: 50%; top: 36%; width: auto; max-width: none; height: 124%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #2a0f3e 0 58%, #12060c 76%, transparent 78%); }
 
+/* Marco de madera pintada: las esquinas no se deforman y los lados se estiran con la veta. */
 .cuerpo {
   position: relative;
   z-index: 2;
-  padding: var(--marco);
-  border: 2px solid #140806;
-  background: var(--veta), linear-gradient(#5d3419, #35190c 60%, #29120a);
-  box-shadow: inset 0 0 0 1.5px #a8742a, 0 16px 30px rgb(10 3 4 / 0.6);
+  border: calc(var(--marco) + 3px) solid #35190c;
+  border-image: url("/arte/menu/marco.webp") 72 fill stretch;
+  box-shadow: 0 16px 30px rgb(10 3 4 / 0.6);
   perspective: 1300px;
 }
 /* Las puertas, ya abiertas, se ven de canto a los lados. */
 .cuerpo::before, .cuerpo::after {
   content: "";
   position: absolute;
-  top: -2px;
-  bottom: -2px;
-  width: clamp(9px, 2.6vmin, 26px);
-  background: linear-gradient(90deg, #a8742a 0 2px, transparent 2px calc(100% - 2px), #140806 0), var(--veta), linear-gradient(#6d3f20, #3a1c0e);
+  top: calc(var(--marco) * -1 - 3px);
+  bottom: calc(var(--marco) * -1 - 3px);
+  width: clamp(9px, 2.8vmin, 30px);
+  background: url("/arte/menu/canto.webp") 0 0 / 100% 100%;
+  clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 97.5%);
 }
-.cuerpo::before { right: 100%; clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 97.5%); }
-.cuerpo::after { left: 100%; clip-path: polygon(0 0, 100% 3.5%, 100% 97.5%, 0 100%); scale: -1 1; clip-path: polygon(0 3.5%, 100% 0, 100% 100%, 0 97.5%); }
+.cuerpo::before { right: calc(100% + var(--marco) + 3px); }
+.cuerpo::after { left: calc(100% + var(--marco) + 3px); scale: -1 1; }
 .triptico { display: flex; gap: var(--marco); }
 .hoja { display: flex; width: var(--pl); flex-direction: column; gap: var(--marco); cursor: pointer; text-align: center; outline: none; transition: filter 0.3s ease; }
-.lienzo { position: relative; display: block; width: 100%; height: var(--pa); overflow: hidden; border: 2px solid #140806; box-shadow: 0 0 0 1.5px #d9a636; }
+.lienzo { position: relative; display: block; width: 100%; height: var(--pa); overflow: hidden; }
+/* Cordón de cuentas de oro alrededor de cada pintura. */
+.lienzo::before { content: ""; position: absolute; z-index: 2; inset: 0; border: clamp(5px, 0.95vmin, 10px) solid transparent; border-image: url("/arte/menu/moldura.webp") 40 round; pointer-events: none; }
 .pintura { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 0.4s; }
 /* La sombra del marco cae sobre la pintura. */
-.lienzo::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 5px 14px rgb(8 4 12 / 0.65), inset 0 0 18px rgb(8 4 12 / 0.4); pointer-events: none; }
-.herraje { position: absolute; z-index: 2; width: clamp(17px, 3.8vmin, 34px); height: auto; filter: drop-shadow(0 1px 2px rgb(4 2 8 / 0.7)); pointer-events: none; }
+.lienzo::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 9px 16px rgb(8 4 12 / 0.65), inset 0 0 18px rgb(8 4 12 / 0.4); pointer-events: none; }
+.herraje { position: absolute; z-index: 3; width: clamp(22px, 5.2vmin, 52px); height: auto; pointer-events: none; }
 .herraje:not(.right-0) { left: 0; }
 .herraje:not(.bottom-0) { top: 0; }
 
 /* ---- Gavetas: el hueco es oscuro y el frente sale hacia quien mira ---- */
-.gaveta { display: block; height: var(--ga); border: 2px solid #140806; background: #0e0504; }
+.gaveta { display: block; height: var(--ga); background: #0e0504; box-shadow: 0 0 0 1px #140806; }
 .frente {
   display: grid;
   height: 100%;
   place-items: center;
-  border: 1.5px solid #a8742a;
-  background: var(--veta), linear-gradient(#80492a, #4d2813 70%, #3a1c0e);
+  border: clamp(8px, 1.5vmin, 15px) solid #4d2813;
+  border-image: url("/arte/menu/gaveta.webp") 36 fill stretch;
   transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.3s;
 }
-.tirador { width: auto; height: 62%; }
+.tirador { width: auto; max-width: none; height: calc(var(--ga) * 0.8); }
 .jalada .frente { transform: translateY(7px) scale(1.06); box-shadow: 0 -7px 0 #0e0504, 0 10px 14px rgb(6 2 2 / 0.75); }
 @media (hover: hover) {
   .hoja:hover { filter: brightness(1.12) drop-shadow(0 0 12px rgb(255 190 90 / 0.45)); }
   .hoja:not(.jalada):hover .frente { transform: translateY(3px) scale(1.03); box-shadow: 0 -3px 0 #0e0504, 0 6px 9px rgb(6 2 2 / 0.7); }
   .salida:hover .frente { filter: brightness(1.25); }
-  .salida:hover .cadena { transform: translateY(4px); }
+  .salida:hover .cadena { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--ba) * -0.22 - var(--pie) + 3px); width: auto; max-width: none; height: calc(var(--ba) * 0.58); translate: -50% 0; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
+/* El pasto del claro sube por delante de las patas y asienta el mueble en el suelo. */
+.hierba { position: absolute; z-index: 1; inset: auto -9% calc(var(--pie) * -1 - 2px); height: clamp(16px, 4.2vmin, 40px); background: url("/arte/menu/hierba.webp") 50% 100% / auto 100% repeat-x; pointer-events: none; }
 }
 .hoja:focus-visible { outline: 3px solid #f6d877; outline-offset: 2px; }
 
 /* ---- Base con patas y el cajón de la cadena ---- */
-.base { position: relative; z-index: 1; display: flex; width: calc(100% + 10px); height: var(--ba); align-items: stretch; justify-content: space-between; margin-top: -2px; }
-.base::before { content: ""; position: absolute; inset: 0 0 auto; height: 26%; border: 2px solid #140806; background: var(--veta), linear-gradient(#6d3f20, #35190c); box-shadow: inset 0 -1.5px 0 #a8742a; }
-.pata { width: 17%; background: var(--veta), linear-gradient(#4d2813, #1f0e07); clip-path: polygon(0 0, 100% 0, 92% 30%, 62% 44%, 58% 72%, 70% 100%, 0 100%, 7% 60%); }
+.base { position: relative; display: flex; width: calc(100% + 10px); height: var(--ba); align-items: stretch; justify-content: space-between; margin-top: -2px; }
+/* Travesaño pintado sobre las patas. */
+.base::before { content: ""; position: absolute; z-index: 1; inset: 0 -3px auto; height: 34%; background: url("/arte/menu/larguero.webp") 0 0 / 100% 100%; }
+.pata { width: auto; max-width: none; height: 100%; }
 .pata:last-child { scale: -1 1; }
-.salida { position: relative; width: 56%; height: 74%; border: 2px solid #140806; border-top: 0; background: #0e0504; cursor: pointer; outline: none; }
-.salida .frente { color: #fff0c8; text-shadow: 0 1px 2px #140806; font-size: clamp(0.82rem, 2vmin, 1.05rem); font-weight: 600; line-height: 1; padding-bottom: 8px; }
+.salida { position: absolute; z-index: 2; inset: 6% 21% 22%; background: #0e0504; box-shadow: 0 0 0 1px #140806, 0 8px 12px rgb(6 2 2 / 0.6); cursor: pointer; outline: none; }
+.letrero {
+  margin-top: -2px;
+  font-size: clamp(0.86rem, 2.3vmin, 1.3rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(176deg, #fffbe6 14%, #ffe382 44%, #efb93f 56%, #fff3b8 68%, #f2c14a 92%);
+  background-clip: text;
+  filter: drop-shadow(0 1px 0 #1c0a04) drop-shadow(0 0 2px #0c0402) drop-shadow(0 0 4px #0c0402);
+}
 .salida:focus-visible { outline: 3px solid #f6d877; outline-offset: 2px; }
 .cadena { position: absolute; z-index: 1; left: 50%; top: 60%; width: auto; height: 100%; translate: -50% 0; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); filter: drop-shadow(0 2px 2px rgb(6 2 2 / 0.6)); }
-.salida.jalada .cadena { transform: translateY(12px); }
+.salida.jalada .cadena { transform: translateY(8px); }
 
 /* ---- Explicación: la mitad de abajo, cada una con su material ---- */
 .rotulo {
@@ -184,13 +198,10 @@
   width: 50%;
   display: grid;
   place-items: center;
-  border: 2px solid #140806;
-  background: var(--veta), linear-gradient(#6d3f20, #3a1c0e 60%, #2c140a);
-  box-shadow: inset 0 0 0 1.5px #a8742a;
+  background: url("/arte/menu/puerta.webp") 0 0 / 100% 100%;
 }
 .puerta.izquierda { left: 0; transform-origin: 0 50%; animation: abre-izquierda 2s cubic-bezier(0.6, 0.02, 0.3, 1) both; }
 .puerta.derecha { right: 0; transform-origin: 100% 50%; animation: abre-derecha 2s cubic-bezier(0.6, 0.02, 0.3, 1) both; }
-.puerta .filete { position: absolute; inset: 12px; border: 1.5px solid #b98525; outline: 1px solid rgb(185 133 37 / 0.5); outline-offset: -6px; }
 .puerta .mon { width: 62%; height: auto; }
 @keyframes abre-izquierda { 0%, 22% { transform: rotateY(0); } 92% { opacity: 1; } 100% { transform: rotateY(-100deg); opacity: 0; } }
 @keyframes abre-derecha { 0%, 22% { transform: rotateY(0); } 92% { opacity: 1; } 100% { transform: rotateY(100deg); opacity: 0; } }
@@ -200,9 +211,9 @@
   .altar {
     --cabeza: 62px;
     --pa: 36dvh;
-    --pl: min(28.4vw, 21dvh);
-    --co: 44px;
-    --ga: 36px;
+    --pl: min(28vw, 21dvh);
+    --co: 54px;
+    --ga: 38px;
     --ba: 60px;
     --luna-y: calc(var(--cabeza) + 10px);
     --cumbre: calc((100dvh - var(--mueble) - var(--luna-y)) * 1.45);
@@ -212,11 +223,10 @@
 }
 /* Teléfono acostado: todo más bajo. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .altar { --cabeza: 48px; --pa: 50dvh; --pl: min(24vw, 50dvh); --co: 32px; --ga: 24px; --ba: 40px; --pie: 3px; --luna-y: 4px; --cumbre: calc((100dvh - var(--mueble)) * 2.6); }
+  .altar { --cabeza: 48px; --pa: 50dvh; --pl: min(24vw, 50dvh); --co: 38px; --ga: 28px; --ba: 40px; --pie: 3px; --luna-y: 4px; --cumbre: calc((100dvh - var(--mueble)) * 2.6); }
   .rotulo { padding-top: 4%; gap: 0.1em; }
   .lujo .nombre, .tinta .nombre, .corte .nombre { font-size: 1.15rem; }
   .bajada { line-height: 1.1; }
-  .salida .frente { padding-bottom: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .puerta { display: none; }
