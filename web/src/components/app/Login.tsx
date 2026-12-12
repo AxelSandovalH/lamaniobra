@@ -1,19 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { FlamePaint } from "./EdgeFlame";
+import { EMBER, SKY } from "./EdgeFlame";
 import { RhombButton, RhombField } from "./Rhomb";
 import { Logo } from "./ui";
 
-/** Azul cielo para el correo; para la contraseña, el tinto encendido. */
-const SKY: FlamePaint = { glow: "#2f9bff", layers: ["#1458cf", "#2fa2f5", "#93deff", "#f3fcff"] };
-const EMBER: FlamePaint = { glow: "#ff1f3d", layers: ["#9c0720", "#dd1b36", "#ff5f5f", "#ffe0d0"] };
+export type Entry = { create: boolean; email: string; password: string };
 
-/** Formulario de entrada; el cielo de atrás lo pone Arrival. Acceso abierto en esta versión: la contraseña no se guarda ni se valida. */
-export function Login({ onEnter }: { onEnter: (email: string) => void }) {
+/** Formulario de entrada; el cielo de atrás lo pone Arrival. En esta versión la contraseña no se guarda ni se comprueba. */
+export function Login({ onEnter }: { onEnter: (entry: Entry) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const enter = () => onEnter(email.trim());
+  const enter = (create: boolean) => onEnter({ create, email: email.trim(), password });
 
   return (
     <section className="relative flex h-dvh w-full flex-col items-center overflow-y-auto overflow-x-hidden px-4 py-[2dvh]">
@@ -30,7 +28,7 @@ export function Login({ onEnter }: { onEnter: (email: string) => void }) {
           className="@container mt-[2.4dvh] flex w-full max-w-[max(17rem,calc(78dvh-225px))] flex-col gap-[4.8dvh]"
           onSubmit={(e) => {
             e.preventDefault();
-            enter();
+            enter(false);
           }}
         >
           {/* Cada campo queda por delante del fuego del que le sigue. */}
@@ -47,11 +45,11 @@ export function Login({ onEnter }: { onEnter: (email: string) => void }) {
             autoComplete="current-password"
           />
           <RhombButton>Entrar</RhombButton>
-          <button type="button" onClick={enter} className="-mt-[0.5dvh] rounded-2xl border-2 border-azul-claro bg-azul py-3 text-lg font-bold hover:bg-azul-claro">
+          <button type="button" onClick={() => enter(true)} className="-mt-[0.5dvh] rounded-2xl border-2 border-azul-claro bg-azul py-3 text-lg font-bold hover:bg-azul-claro">
             Crear cuenta
           </button>
         </form>
-        <p className="text-center text-xs text-zinc-400">Versión de prueba: el acceso está abierto.</p>
+        <p className="text-center text-xs text-zinc-400">Versión de prueba: tu cuenta se guarda solo en este dispositivo.</p>
       </div>
     </section>
   );

@@ -124,9 +124,10 @@ button.rombo:hover .rombo-cuerpo { filter: brightness(1.12); }
   /* Filo de luz de luna, para que el negro no se pierda en la noche. */
   filter: drop-shadow(0 0 1.5px #d9b8ff) drop-shadow(0 0 16px rgb(150 92 240 / 0.55)); }
 .dialogo { animation: asoma 0.45s ease-out both; }
+.aparece { animation: asoma 0.4s ease-out both; }
 .continuar.llama { animation: llamar 1.15s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .guia, .dialogo, .continuar.llama { animation: none; }
+  .guia, .dialogo, .aparece, .continuar.llama { animation: none; }
   .fantasma span { animation: none; }
 }

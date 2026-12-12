@@ -2,32 +2,35 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { findAccount, type Account } from "@/lib/account";
 import { AuraBackground } from "./AuraBackground";
 import { CloudSea, warmClouds } from "./CloudSea";
-import { Dialogue } from "./Dialogue";
 import { DustField } from "./DustField";
 import { EngravedSky } from "./EngravedSky";
-import { Login } from "./Login";
+import { Login, type Entry } from "./Login";
+import { Meeting } from "./Meeting";
 
 const GUIDE = "/arte/ilustraciones/guia.webp";
 
-/** Lo que cuenta el guía. Entre asteriscos, lo que se resalta. */
-const LESSON = [
-  "Te doy la bienvenida a *La Maniobra*. Yo voy a ser tu guía. En un minuto te explico cómo funciona todo.",
-  "Aquí entrenas *calistenia con tu cámara*. La inteligencia artificial sigue tu cuerpo, cuenta tus repeticiones y califica tu técnica.",
-  "Pon tu celular *de lado, a 2 o 3 metros*. Tiene que verte de perfil y con el cuerpo completo en cuadro.",
-  "En *Análisis* eliges un solo movimiento, como lagartijas o dominadas, y revisas qué tan limpia es tu técnica.",
-  "En *Rutina* eliges qué entrenar y tu nivel. Una voz te lleva serie por serie y te corrige en vivo.",
-  "Cada repetición limpia te da *XP*. Encadena combos, gana medallas y rompe tus récords. Tu progreso está en *Info*.",
-  "Y no te preocupes: *el video nunca sale de tu dispositivo*. Lo que pasa en tu entrenamiento se queda contigo.",
-  "Eso es todo. Respira, toma tu lugar y *empecemos*.",
-];
-
 /**
  * Del login al tutorial: al entrar, la cámara baja del cielo, atraviesa los nubarrones y se
- * detiene en plena tormenta, bajo la luna, donde el guía explica la app.
+ * detiene en plena tormenta, bajo la luna, donde Lam recibe a quien llega.
  */
-export function Arrival({ from, onLogin, onDone }: { from: "login" | "tutorial"; onLogin: (email: string) => void; onDone: () => void }) {
+export function Arrival({
+  account,
+  onAccount,
+  onBack,
+  onDone,
+}: {
+  /** Quien creó su cuenta pero no terminó de hablar con Lam: se salta el login. */
+  account: Account | null;
+  onAccount: (account: Account) => void;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const [from] = useState(account ? "tutorial" : "login");
+  const [known, setKnown] = useState(account);
+  const [entry, setEntry] = useState<Entry | null>(null);
   const [phase, setPhase] = useState<"login" | "falling" | "tutorial">(from === "login" ? "login" : "falling");
   const [leaving, setLeaving] = useState(false);
   const login = useRef<HTMLDivElement>(null);
@@ -37,11 +40,16 @@ export function Arrival({ from, onLogin, onDone }: { from: "login" | "tutorial";
 
   useEffect(() => warmClouds(), []);
 
-  const enter = (email: string) => {
+  const enter = (next: Entry) => {
     if (phase !== "login") return;
     // Cierra el teclado del celular antes de bajar.
     (document.activeElement as HTMLElement | null)?.blur();
-    onLogin(email);
+    setEntry(next);
+    const found = next.create ? null : findAccount(next.email);
+    if (found) {
+      setKnown(found);
+      onAccount(found);
+    }
     setPhase("falling");
   };
 
@@ -63,12 +71,12 @@ export function Arrival({ from, onLogin, onDone }: { from: "login" | "tutorial";
   }, []);
   const arrive = useCallback(() => setPhase("tutorial"), []);
 
-  const finish = useCallback(() => {
+  const leave = (then: () => void) => {
     if (done.current) return;
     done.current = true;
     setLeaving(true);
-    window.setTimeout(onDone, 450);
-  }, [onDone]);
+    window.setTimeout(then, 450);
+  };
 
   return (
     <main className={`relative h-dvh w-full overflow-hidden transition-opacity duration-[450ms] ${leaving ? "opacity-0" : ""}`}>
@@ -87,11 +95,21 @@ export function Arrival({ from, onLogin, onDone }: { from: "login" | "tutorial";
       {phase !== "login" && (
         <CloudSea from={from === "login" ? "sky" : "near"} onTravel={travel} onArrive={arrive}>
           <div ref={guide} className="pointer-events-none absolute inset-x-0 top-[12dvh] flex h-[73dvh] portrait:top-[23dvh] portrait:h-[62dvh] justify-center will-change-transform">
-            <Image src={GUIDE} alt="Tu guía, de brazos cruzados" width={768} height={1278} loading="eager" unoptimized className="guia h-full w-auto max-w-none" />
+            <Image src={GUIDE} alt="Lam, de brazos cruzados" width={768} height={1278} loading="eager" unoptimized className="guia h-full w-auto max-w-none" />
           </div>
         </CloudSea>
       )}
-      {phase === "tutorial" && <Dialogue speaker="Tu guía" lines={LESSON} lastLabel="Empezar" onDone={finish} />}
+      {phase === "tutorial" && (
+        <Meeting
+          account={known}
+          returning={Boolean(entry)}
+          draft={{ email: entry?.email ?? "", password: entry?.password ?? "" }}
+          notice={entry && !entry.create && entry.email ? "No encontré una cuenta con ese correo en este dispositivo." : null}
+          onAccount={onAccount}
+          onBack={() => leave(onBack)}
+          onDone={() => leave(onDone)}
+        />
+      )}
     </main>
   );
 }

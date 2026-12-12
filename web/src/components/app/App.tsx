@@ -30,6 +30,8 @@ const COACH = { push: PUSH_ROUTINE, full: CIRCUIT };
 
 interface User {
   email: string;
+  /** Las cuentas de antes del encuentro con Lam no lo tienen. */
+  name?: string;
   onboarded: boolean;
 }
 
@@ -89,6 +91,8 @@ export default function App() {
   const user = useMemo<User | null>(() => (userRaw ? (JSON.parse(userRaw) as User) : null), [userRaw]);
 
   const [view, setView] = useState<View>("splash");
+  /** Cambia al volver del encuentro con Lam al login, para empezar de nuevo. */
+  const [visit, setVisit] = useState(0);
   const [focus, setFocus] = useState<Focus>("push");
   const [level, setLevel] = useState<Level>(1);
   const [session, setSession] = useState<Session | null>(null);
@@ -97,7 +101,7 @@ export default function App() {
   // Landing: al presionar Start va al login (o a donde se quedó si ya hay sesión).
   const leaveSplash = useCallback(() => {
     const u = readUser();
-    setView(!u ? "login" : !u.onboarded ? "onboarding" : "menu");
+    setView(u?.onboarded ? "menu" : u?.name ? "onboarding" : "login");
   }, []);
 
   const options = useMemo(() => routineOptions(focus, level, COACH), [focus, level]);
@@ -181,11 +185,13 @@ export default function App() {
   if (view === "login" || view === "onboarding") {
     return (
       <Arrival
-        key={view}
-        from={view === "login" ? "login" : "tutorial"}
-        onLogin={(email) => saveUser({ email, onboarded: false })}
+        key={`${view}${visit}`}
+        account={view === "onboarding" && user?.name ? { email: user.email, name: user.name } : null}
+        onAccount={(account) => saveUser({ ...account, onboarded: false })}
+        onBack={() => setVisit(visit + 1)}
         onDone={() => {
-          saveUser({ email: readUser()?.email ?? "", onboarded: true });
+          const u = readUser();
+          if (u) saveUser({ ...u, onboarded: true });
           setView("menu");
         }}
       />
@@ -193,7 +199,7 @@ export default function App() {
   }
 
   if (view === "menu") {
-    const name = user?.email ? user.email.split("@")[0] : "atleta";
+    const name = user?.name || user?.email.split("@")[0] || "atleta";
     const modes: [AppMode, string, string, string][] = [
       ["analysis", "🔍", "Análisis", "Elige un movimiento y valida tu técnica"],
       ["routine", "🏋️", "Rutina", "Entrenamiento guiado por voz"],

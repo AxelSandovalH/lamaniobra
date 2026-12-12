@@ -12,6 +12,11 @@ export interface FlamePaint {
   layers: readonly [string, string, string, string];
 }
 
+/** Azul cielo para el correo, el tinto encendido para la contraseña y dorado para el nombre. */
+export const SKY: FlamePaint = { glow: "#2f9bff", layers: ["#1458cf", "#2fa2f5", "#93deff", "#f3fcff"] };
+export const EMBER: FlamePaint = { glow: "#ff1f3d", layers: ["#9c0720", "#dd1b36", "#ff5f5f", "#ffe0d0"] };
+export const GOLD: FlamePaint = { glow: "#ffb21f", layers: ["#a3560a", "#e6a000", "#ffd94f", "#fffbe2"] };
+
 // Contorno donde nace: sube por la izquierda y corre por arriba.
 const FOOT = [10, 122] as const;
 const CORNER = [86, 10] as const;

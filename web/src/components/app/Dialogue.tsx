@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { volute } from "./Rhomb";
 
 const INK = "#0c0810";
@@ -101,45 +101,84 @@ function Line({ text, shown }: { text: string; shown: number }) {
   });
 }
 
+/** Respuesta a una pregunta del diálogo, en romboide de tinta. */
+export function Choice({ primary, onClick, children }: { primary?: boolean; onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      ref={primary ? focusQuietly : undefined}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className={`rombo-letra -skew-x-[24deg] rounded-[5px] border-[3px] border-[#0c0810] px-6 py-2 text-[17px] tracking-wide outline-none transition hover:brightness-125 focus-visible:ring-2 focus-visible:ring-[#d2a4ff] active:scale-[0.97] ${
+        primary ? "bg-turquesa text-[#08030c] shadow-[inset_0_2px_0_#8debdd]" : "bg-[#5a2696] text-white shadow-[inset_0_2px_0_#a864ee]"
+      }`}
+    >
+      <span className="block skew-x-[24deg]">{children}</span>
+    </button>
+  );
+}
+const focusQuietly = (el: HTMLButtonElement | null) => el?.focus({ preventScroll: true });
+
 /**
  * Diálogo de videojuego: se avanza tocando cualquier parte de la pantalla (o con Enter, espacio o
- * flecha). El primer toque completa el texto si todavía se está escribiendo.
+ * flecha). El primer toque completa el texto si todavía se está escribiendo. Si el paso pide algo
+ * (un formulario o una respuesta), eso aparece al terminar el texto y hay que resolverlo para seguir.
  */
-export function Dialogue({ speaker, lines, lastLabel, onDone }: { speaker: string; lines: readonly string[]; lastLabel: string; onDone: () => void }) {
-  const [index, setIndex] = useState(0);
-  const [shown, setShown] = useState(0);
-  const [waiting, setWaiting] = useState(false);
-  const plain = lines[index].replaceAll("*", "");
+export function Dialogue({
+  speaker,
+  text,
+  progress,
+  label,
+  form,
+  choice,
+  corner,
+  onNext,
+  children,
+}: {
+  speaker: string;
+  text: string;
+  progress?: { index: number; total: number };
+  label: string;
+  /** Id del formulario que envía el botón de continuar. */
+  form?: string;
+  /** El paso se resuelve con sus propios botones. */
+  choice?: boolean;
+  corner?: { label: string; onClick: () => void };
+  onNext: () => void;
+  children?: ReactNode;
+}) {
+  // Al cambiar el texto, todo empieza de cero.
+  const [typed, setTyped] = useState({ text, shown: 0, waiting: false });
+  const { shown, waiting } = typed.text === text ? typed : { shown: 0, waiting: false };
+  const plain = text.replaceAll("*", "");
   const complete = shown >= plain.length;
-  const last = index === lines.length - 1;
 
   useEffect(() => {
     if (complete) {
-      const id = window.setTimeout(() => setWaiting(true), PATIENCE);
+      const id = window.setTimeout(() => setTyped({ text, shown: plain.length, waiting: true }), PATIENCE);
       return () => window.clearTimeout(id);
     }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Pausa breve tras cada punto o coma, como al hablar.
-    const pause = /[.,:]/.test(plain[shown - 1] ?? "") ? 170 : PACE;
-    const id = window.setTimeout(() => setShown(still ? plain.length : shown + 1), still ? 0 : pause);
+    const pause = /[.,:…]/.test(plain[shown - 1] ?? "") ? 190 : PACE;
+    const id = window.setTimeout(() => setTyped({ text, shown: still ? plain.length : shown + 1, waiting: false }), still ? 0 : pause);
     return () => window.clearTimeout(id);
-  }, [complete, plain, shown]);
+  }, [complete, plain, shown, text]);
 
   const advance = useCallback(() => {
-    setWaiting(false);
-    if (!complete) setShown(plain.length);
-    else if (last) onDone();
-    else {
-      setIndex(index + 1);
-      setShown(0);
-    }
-  }, [complete, plain, last, index, onDone]);
+    if (!complete) setTyped({ text, shown: plain.length, waiting: false });
+    else if (!form && !choice) onNext();
+  }, [complete, plain, text, form, choice, onNext]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || !["Enter", " ", "ArrowRight"].includes(e.key)) return;
+      const target = e.target as HTMLElement;
+      if (target.closest?.("input")) return;
       // Sobre un botón, Enter y espacio ya hacen su propio clic.
-      if (e.key !== "ArrowRight" && (e.target as HTMLElement).closest?.("button")) return;
+      if (e.key !== "ArrowRight" && target.closest?.("button")) return;
       e.preventDefault();
       advance();
     };
@@ -149,43 +188,52 @@ export function Dialogue({ speaker, lines, lastLabel, onDone }: { speaker: strin
 
   return (
     <div className="absolute inset-0 cursor-pointer touch-manipulation select-none" onClick={advance}>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onDone();
-        }}
-        className="rombo-letra absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] px-3 py-2 text-lg tracking-wide text-zinc-100 [text-shadow:0_1px_4px_rgb(12_8_16/0.95)] hover:text-white"
-      >
-        Saltar
-      </button>
+      {corner && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            corner.onClick();
+          }}
+          className="rombo-letra absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))] px-3 py-2 text-lg tracking-wide text-zinc-100 [text-shadow:0_1px_4px_rgb(12_8_16/0.95)] hover:text-white"
+        >
+          {corner.label}
+        </button>
+      )}
 
       <div className="dialogo absolute inset-x-3 bottom-[max(2.5dvh,env(safe-area-inset-bottom))] mx-auto max-w-[46rem]">
         <Frame />
         <p className="rombo-letra absolute left-[42px] top-[3px] text-[17px] leading-[20px] text-[#08030c]">{speaker}</p>
         <div className="relative flex min-h-[12.5rem] flex-col justify-between px-6 pb-3 pt-11 sm:min-h-[10rem] sm:px-9">
-          <p aria-hidden className="text-[1.06rem] leading-[1.45] text-white sm:text-xl sm:leading-[1.45]">
-            <Line text={lines[index]} shown={shown} />
-          </p>
-          <p aria-live="polite" className="sr-only">
-            {plain}
-          </p>
-          <div className="mt-2 flex items-center justify-between pl-8">
+          <div>
+            <p aria-hidden className="whitespace-pre-line text-[1.06rem] leading-[1.45] text-white sm:text-xl sm:leading-[1.45]">
+              <Line text={text} shown={shown} />
+            </p>
+            <p aria-live="polite" className="sr-only">
+              {plain}
+            </p>
+            {complete && children && <div className="aparece">{children}</div>}
+          </div>
+          <div className="mt-2 flex min-h-8 items-center justify-between pl-8">
             <span aria-hidden className="flex gap-2">
-              {lines.map((_, i) => (
-                <span key={i} className={`h-1.5 w-1.5 rotate-45 ${i === index ? "bg-dorado" : i < index ? "bg-turquesa" : "bg-white/25"}`} />
-              ))}
+              {progress &&
+                Array.from({ length: progress.total }, (_, i) => (
+                  <span key={i} className={`h-1.5 w-1.5 rotate-45 ${i === progress.index ? "bg-dorado" : i < progress.index ? "bg-turquesa" : "bg-white/25"}`} />
+                ))}
             </span>
-            {/* El clic sube a la pantalla completa, que es la que avanza. */}
-            <button
-              type="button"
-              className={`continuar rombo-letra mr-3 flex items-center gap-1.5 px-2 py-1 text-[15px] tracking-wide text-turquesa-claro outline-none transition-opacity duration-300 focus-visible:underline ${complete ? "" : "opacity-40"} ${waiting ? "llama" : ""}`}
-            >
-              {last ? lastLabel : "Continuar"}
-              <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-current">
-                <path d="M2 1 L11 6 L2 11 L4.5 6 Z" />
-              </svg>
-            </button>
+            {/* Sin formulario, el clic sube a la pantalla completa, que es la que avanza. */}
+            {!choice && (
+              <button
+                type={form && complete ? "submit" : "button"}
+                form={form}
+                className={`continuar rombo-letra mr-3 flex items-center gap-1.5 px-2 py-1 text-[15px] tracking-wide text-turquesa-claro outline-none transition-opacity duration-300 focus-visible:underline ${complete ? "" : "opacity-40"} ${waiting ? "llama" : ""}`}
+              >
+                {label}
+                <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 fill-current">
+                  <path d="M2 1 L11 6 L2 11 L4.5 6 Z" />
+                </svg>
+              </button>
+            )}
           </div>
         </div>
       </div>
