@@ -108,6 +108,25 @@ button.rombo:hover .rombo-cuerpo { filter: brightness(1.12); }
   transition: background-color 99999s;
 }
 
+/* Tutorial entre nubes (Arrival.tsx). */
+@keyframes respirar {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.004, 1.011); }
+}
+@keyframes asoma {
+  from { opacity: 0; transform: translateY(26px); }
+}
+@keyframes llamar {
+  0%, 100% { transform: translateY(0); filter: brightness(1) drop-shadow(0 0 0 #45c9ba00); }
+  50% { transform: translateY(-4px); filter: brightness(1.35) drop-shadow(0 0 9px #45c9ba); }
+}
+.guia { animation: respirar 4.6s ease-in-out infinite; transform-origin: 50% 100%;
+  /* Filo de luz de luna, para que el negro no se pierda en la noche. */
+  filter: drop-shadow(0 0 1.5px #d9b8ff) drop-shadow(0 0 16px rgb(150 92 240 / 0.55)); }
+.dialogo { animation: asoma 0.45s ease-out both; }
+.continuar.llama { animation: llamar 1.15s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
+  .guia, .dialogo, .continuar.llama { animation: none; }
   .fantasma span { animation: none; }
 }

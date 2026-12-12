@@ -36,7 +36,7 @@ const LEVEL = Array.from({ length: 9 }, (_, i) => {
 }).join(" ");
 
 /** Espiral de tinta. `turns` negativo la enrosca al revés. */
-function volute(x: number, y: number, r: number, turns: number, from: number) {
+export function volute(x: number, y: number, r: number, turns: number, from: number) {
   const steps = 46;
   let d = "";
   for (let i = 0; i <= steps; i++) {

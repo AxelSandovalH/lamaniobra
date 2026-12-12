@@ -1,10 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AuraBackground } from "./AuraBackground";
-import { DustField } from "./DustField";
 import type { FlamePaint } from "./EdgeFlame";
-import { EngravedSky } from "./EngravedSky";
 import { RhombButton, RhombField } from "./Rhomb";
 import { Logo } from "./ui";
 
@@ -12,19 +9,14 @@ import { Logo } from "./ui";
 const SKY: FlamePaint = { glow: "#2f9bff", layers: ["#1458cf", "#2fa2f5", "#93deff", "#f3fcff"] };
 const EMBER: FlamePaint = { glow: "#ff1f3d", layers: ["#9c0720", "#dd1b36", "#ff5f5f", "#ffe0d0"] };
 
-/** Entrada a la app. Acceso abierto en esta versión: la contraseña no se guarda ni se valida. */
+/** Formulario de entrada; el cielo de atrás lo pone Arrival. Acceso abierto en esta versión: la contraseña no se guarda ni se valida. */
 export function Login({ onEnter }: { onEnter: (email: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const enter = () => onEnter(email.trim());
 
   return (
-    <main className="relative flex h-dvh w-full flex-col items-center overflow-y-auto overflow-x-hidden px-4 py-[2dvh]">
-      <div aria-hidden className="pointer-events-none fixed inset-0">
-        <AuraBackground tone="vino" />
-        <EngravedSky tone="vino" />
-        <DustField />
-      </div>
+    <section className="relative flex h-dvh w-full flex-col items-center overflow-y-auto overflow-x-hidden px-4 py-[2dvh]">
       <div className="relative my-auto flex w-full max-w-[30rem] flex-col items-center gap-[3dvh]">
         <div className="relative z-20 flex flex-col items-center gap-2 text-center">
           <div className="h-[clamp(3rem,9.5dvh,5rem)] [&>svg]:h-full [&>svg]:w-auto">
@@ -61,6 +53,6 @@ export function Login({ onEnter }: { onEnter: (email: string) => void }) {
         </form>
         <p className="text-center text-xs text-zinc-400">Versión de prueba: el acceso está abierto.</p>
       </div>
-    </main>
+    </section>
   );
 }

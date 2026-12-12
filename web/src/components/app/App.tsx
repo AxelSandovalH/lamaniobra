@@ -15,13 +15,13 @@ import {
   saveProgress,
   summarize,
 } from "@/lib/training/game";
+import { Arrival } from "./Arrival";
 import { CameraSwitcher, type AppMode } from "./CameraSwitcher";
 import { MOVEMENTS, movementInfo, type MovementId } from "./catalog";
 import { InfoBoard } from "./InfoBoard";
 import { Landing } from "./Landing";
-import { Login } from "./Login";
 import { demoResults, ResultsScreen, type Results } from "./Results";
-import { Grid, Logo, Option, PrimaryButton, Screen, Title, TopBar } from "./ui";
+import { Grid, Logo, Option, Screen, Title, TopBar } from "./ui";
 
 const USER_KEY = "lamaniobra:user:v1";
 const USER_EVENT = "lamaniobra:user";
@@ -78,12 +78,6 @@ function saveUser(u: User | null) {
   window.dispatchEvent(new Event(USER_EVENT));
 }
 
-const ONBOARDING = [
-  { emoji: "📱", title: "Pon tu celular de lado", text: "A 2–3 metros, viendo tu perfil y con tu cuerpo completo en cuadro." },
-  { emoji: "🤖", title: "La IA te observa", text: "Cuenta cada repetición, califica tu técnica y te corrige en voz en vivo." },
-  { emoji: "⚡", title: "Gana por técnica", text: "XP por repeticiones limpias, combos, medallas y récords. Compártelo en tus historias." },
-];
-
 export default function App() {
   const progressRaw = useSyncExternalStore(subscribe, readProgressRaw, () => null);
   const progress = useMemo(() => parseProgress(progressRaw), [progressRaw]);
@@ -95,7 +89,6 @@ export default function App() {
   const user = useMemo<User | null>(() => (userRaw ? (JSON.parse(userRaw) as User) : null), [userRaw]);
 
   const [view, setView] = useState<View>("splash");
-  const [slide, setSlide] = useState(0);
   const [focus, setFocus] = useState<Focus>("push");
   const [level, setLevel] = useState<Level>(1);
   const [session, setSession] = useState<Session | null>(null);
@@ -185,45 +178,17 @@ export default function App() {
     return <Landing onStart={leaveSplash} />;
   }
 
-  if (view === "login") {
+  if (view === "login" || view === "onboarding") {
     return (
-      <Login
-        onEnter={(email) => {
-          saveUser({ email, onboarded: false });
-          setSlide(0);
-          setView("onboarding");
+      <Arrival
+        key={view}
+        from={view === "login" ? "login" : "tutorial"}
+        onLogin={(email) => saveUser({ email, onboarded: false })}
+        onDone={() => {
+          saveUser({ email: readUser()?.email ?? "", onboarded: true });
+          setView("menu");
         }}
       />
-    );
-  }
-
-  if (view === "onboarding") {
-    const s = ONBOARDING[slide];
-    const last = slide === ONBOARDING.length - 1;
-    const done = () => {
-      saveUser({ email: user?.email ?? "", onboarded: true });
-      setView("menu");
-    };
-    return (
-      <Screen>
-        <header className="flex items-center justify-between">
-          <span className="w-16" />
-          <div className="flex gap-2">
-            {ONBOARDING.map((_, i) => (
-              <span key={i} className={`h-2 rounded-full transition-all ${i === slide ? "w-8 bg-turquesa" : "w-2 bg-zinc-700"}`} />
-            ))}
-          </div>
-          <button onClick={done} className="w-16 text-right text-sm text-zinc-400">
-            Saltar
-          </button>
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 text-center">
-          <span className="text-[120px] leading-none">{s.emoji}</span>
-          <h1 className="text-4xl font-black tracking-tight">{s.title}</h1>
-          <p className="max-w-sm text-lg text-zinc-300">{s.text}</p>
-        </div>
-        <PrimaryButton onClick={() => (last ? done() : setSlide(slide + 1))}>{last ? "¡Empezar!" : "Siguiente →"}</PrimaryButton>
-      </Screen>
     );
   }
 
