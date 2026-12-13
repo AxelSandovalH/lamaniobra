@@ -10,8 +10,15 @@ import { INK, seeded } from "./clouds";
  */
 export type Scene = "ojo" | "paralela" | "pergamino";
 const H = 700;
-/** Altura del sol de la paralela, como fracción de la tabla: por ahí se entra a la pintura. */
-export const SUN = 165 / 700;
+/** Tamaño del collar según el ancho de la tabla, y altura de su ojo. */
+const necklaceScale = (w: number) => Math.min(0.42, w / 640);
+const eyeAt = (w: number) => 2 + 622 * necklaceScale(w);
+/** Altura del sol de la paralela. */
+const SUN = 165;
+/** Punto por donde se entra a cada pintura, como fracción del alto de una tabla de ancho `w`: el sol o el rubí. */
+export const entrance = (scene: DiveScene, w: number) => (scene === "paralela" ? SUN : eyeAt(w)) / H;
+/** Las pinturas a las que ya se puede entrar. */
+export type DiveScene = Exclude<Scene, "pergamino">;
 /** Viaje hacia adentro de una pintura: cuál y cuánto se ha avanzado (0 a 1). */
 export interface Dive {
   scene: Scene | null;
@@ -159,6 +166,16 @@ function backdrop(c: CanvasRenderingContext2D, img: HTMLImageElement, w: number)
   c.drawImage(img, w / 2 - 230 * k, 0, 460 * k, H * k);
 }
 
+/** Al entrar, lo cercano crece más rápido que el punto de entrada y se aparta de él. */
+function closer(c: CanvasRenderingContext2D, x: number, y: number, k: number, paint: () => void) {
+  c.save();
+  c.translate(x, y);
+  c.scale(k, k);
+  c.translate(-x, -y);
+  paint();
+  c.restore();
+}
+
 /** Entrenamiento: la paralela flota bajo el sol; sus dos tapas se hunden en el mar. */
 function parallette(w: number, [back, rear, bar, front]: Images): Draw {
   const s = Math.min(0.43, w / 775);
@@ -194,17 +211,7 @@ function parallette(w: number, [back, rear, bar, front]: Images): Draw {
   }
   return (c, t, dive) => {
     backdrop(c, back, w);
-    // Al entrar, lo cercano crece más rápido que el sol y se aparta hacia abajo.
-    const near = (depth: number, paint: () => void) => {
-      const k = 1 + dive * depth;
-      const y = SUN * H;
-      c.save();
-      c.translate(ox, y);
-      c.scale(k, k);
-      c.translate(-ox, -y);
-      paint();
-      c.restore();
-    };
+    const near = (depth: number, paint: () => void) => closer(c, ox, SUN, 1 + dive * depth, paint);
     const float = (img: HTMLImageElement) => {
       c.save();
       c.translate(ox, oy + Math.sin(t * 0.95) * 5);
@@ -227,10 +234,10 @@ function parallette(w: number, [back, rear, bar, front]: Images): Draw {
 
 /** Análisis: el collar cuelga entre nubes moradas y el rubí se enciende por momentos. */
 function necklace(w: number, [back, collar]: Images): Draw {
-  const s = Math.min(0.42, w / 640);
+  const s = necklaceScale(w);
   const ox = w / 2;
   const top = 2;
-  const eye = top + 622 * s;
+  const eye = eyeAt(w);
   const rnd = seeded(9);
   const behind: Puff[] = [];
   const ahead: Puff[] = [];
@@ -250,17 +257,21 @@ function necklace(w: number, [back, collar]: Images): Draw {
     }
   }
   const glints: [number, number, number][] = [[-196, -118, 0.4], [150, -168, 2.1], [228, 60, 3.4], [-120, 178, 4.6], [-300, -420, 1.3], [300, -390, 5.2]];
-  return (c, t) => {
-    // Un latido doble y luego calma.
-    const beat = Math.min(1, pulse(t, 5.2, 0.9, 1) + 0.75 * pulse(t, 5.2, 1.5, 1.75));
+  return (c, t, dive) => {
+    const near = (depth: number, paint: () => void) => closer(c, ox, eye, 1 + dive * depth, paint);
+    // Un latido doble y luego calma; al entrar, el rubí se enciende y ya no se apaga.
+    const beat = Math.min(1, pulse(t, 5.2, 0.9, 1) + 0.75 * pulse(t, 5.2, 1.5, 1.75) + dive * 1.6);
     backdrop(c, back, w);
-    drawPuffs(c, behind, t * 0.75, 5);
+    near(0.25, () => drawPuffs(c, behind, t * 0.75, 5));
     c.globalCompositeOperation = "lighter";
     glow(c, ox, eye, 230, "255,196,90", 0.22 + 0.1 * Math.sin(t * 0.9) + 0.14 * beat);
     c.globalCompositeOperation = "source-over";
     c.save();
-    c.translate(ox, top);
-    c.rotate(Math.sin(t * 0.75) * 0.026);
+    c.translate(ox, eye);
+    c.scale(1 + dive * 0.55, 1 + dive * 0.55);
+    c.translate(0, top - eye);
+    // Deja de mecerse mientras se entra, para que el ojo quede al centro.
+    c.rotate(Math.sin(t * 0.75) * 0.026 * Math.max(0, 1 - dive * 2.5));
     c.drawImage(collar, -550 * s, 0, 1100 * s, 900 * s);
     c.globalCompositeOperation = "lighter";
     const y = 622 * s;
@@ -275,7 +286,7 @@ function necklace(w: number, [back, collar]: Images): Draw {
       if (k > 0.02) star(c, gx * s, y + gy * s, 60 * s * k, at + t * 0.5, `rgba(255,246,205,${k})`);
     }
     c.restore();
-    drawPuffs(c, ahead, t * 0.75, 5);
+    near(1.1, () => drawPuffs(c, ahead, t * 0.75, 5));
     c.globalCompositeOperation = "lighter";
     glow(c, ox, eye, 290, "255,40,90", 0.2 * beat);
     c.globalCompositeOperation = "source-over";

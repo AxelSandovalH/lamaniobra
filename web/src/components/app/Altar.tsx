@@ -94,7 +94,8 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
     setPulled(what);
     timer.current = window.setTimeout(() => {
       if (what === "salir") onLogout();
-      // Entrenar no cambia de pantalla: se entra a su pintura.
+      // Análisis y Entrenar no cambian de pantalla: se entra a su pintura.
+      else if (what === "analysis") enter("ojo", () => onPick(what));
       else if (what === "routine") enter("paralela", () => onPick(what));
       else onPick(what);
     }, PULL_MS);

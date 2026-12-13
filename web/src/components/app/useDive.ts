@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { SUN, type Dive, type Scene } from "./Estampa";
+import { entrance, type Dive, type DiveScene } from "./Estampa";
 
 /** Lo que dura el acercamiento, del primer movimiento al blanco total. */
 const DIVE_MS = 1750;
@@ -10,7 +10,7 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 /**
- * Entra a una pintura del menú: la cámara avanza hacia su sol, el marco pasa de largo y la luz
+ * Entra a una pintura del menú: la cámara avanza hacia su sol o su rubí, el marco pasa de largo y la luz
  * lo cubre todo de blanco. Mueble y paisaje se escalan por separado, así el bosque queda lejos.
  */
 export function useDive(root: RefObject<HTMLElement | null>) {
@@ -20,17 +20,19 @@ export function useDive(root: RefObject<HTMLElement | null>) {
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   const enter = useCallback(
-    (scene: Scene, onWhite: () => void) => {
+    (scene: DiveScene, onWhite: () => void) => {
       const altar = root.current!;
       const part = (selector: string) => altar.querySelector<HTMLElement>(selector)!;
       const light = part(".resplandor");
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const view = altar.getBoundingClientRect();
       const art = part(".jalada .lienzo").getBoundingClientRect();
-      const [sunX, sunY] = [art.left + art.width / 2, art.top + art.height * SUN];
+      // Las pinturas se miden en una tabla de 700 de alto.
+      const focus = entrance(scene, (700 * art.width) / art.height);
+      const [sunX, sunY] = [art.left + art.width / 2, art.top + art.height * focus];
       const [dx, dy] = [view.left + view.width / 2 - sunX, view.top + view.height / 2 - sunY];
       // Con `fill` el marco ya salió por los cuatro lados; de ahí se sigue avanzando dentro de la pintura.
-      const fill = Math.max(view.width / art.width, view.height / 2 / (art.height * SUN));
+      const fill = Math.max(view.width / art.width, view.height / 2 / (art.height * Math.min(focus, 1 - focus)));
       const zoom = fill ** 1.45;
       const layers = [
         { el: part(".altar-mueble"), zoom },
@@ -61,7 +63,7 @@ export function useDive(root: RefObject<HTMLElement | null>) {
             const shift = (1 - 1 / size) / (1 - 1 / z);
             el.style.transform = `translate(${dx * shift}px, ${dy * shift}px) scale(${size})`;
           }
-          // La luz nace en el sol y se abre hasta llenar la pantalla.
+          // La luz nace en ese punto y se abre hasta llenar la pantalla.
           const at = layers[0].zoom ** go;
           const follow = (1 - 1 / at) / (1 - 1 / zoom);
           const burst = smooth(clamp((p - 0.62) / 0.34));

@@ -214,7 +214,7 @@ export default function App() {
         name={name}
         xp={progress.totalXp}
         onPick={(mode) => {
-          setVeil(mode === "routine");
+          setVeil(mode !== "info");
           goMode(mode);
         }}
         onLogout={() => {
@@ -228,6 +228,7 @@ export default function App() {
   if (view === "analysis") {
     return (
       <Screen>
+        {veil && <span aria-hidden className="velo" />}
         <TopBar onBack={() => setView("menu")} xp={progress.totalXp} />
         <Title title="¿Qué movimiento?" subtitle="La cámara lo cuenta y califica tu técnica" />
         <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
