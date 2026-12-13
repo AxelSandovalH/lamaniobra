@@ -7,6 +7,7 @@ import { levelFor } from "@/lib/training/game";
 import "./altar.css";
 import { Estampa, type Scene } from "./Estampa";
 import { Grove } from "./Grove";
+import { useDive } from "./useDive";
 
 /*
  * Menú de selección: un butsudan de madera oscura en un bosque nocturno (Grove.tsx). Sus dos
@@ -73,6 +74,8 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
   const [opening, setOpening] = useState(() => !seen);
   const [pulled, setPulled] = useState<AppMode | "salir" | null>(null);
   const timer = useRef(0);
+  const root = useRef<HTMLElement>(null);
+  const { dive, enter, diving } = useDive(root);
   useEffect(() => {
     const id = window.setTimeout(() => {
       seen = true;
@@ -86,11 +89,16 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
   const pull = (what: AppMode | "salir") => {
     if (pulled) return;
     setPulled(what);
-    timer.current = window.setTimeout(() => (what === "salir" ? onLogout() : onPick(what)), PULL_MS);
+    timer.current = window.setTimeout(() => {
+      if (what === "salir") onLogout();
+      // Entrenar no cambia de pantalla: se entra a su pintura.
+      else if (what === "routine") enter("paralela", () => onPick(what));
+      else onPick(what);
+    }, PULL_MS);
   };
 
   return (
-    <main className={`altar ${opening ? "se-abre" : ""}`}>
+    <main ref={root} className={`altar ${opening ? "se-abre" : ""} ${diving ? "adentro" : ""}`}>
       <Grove />
 
       <header className="altar-cabeza">
@@ -116,7 +124,7 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
             {LEAVES.map((l) => (
               <button key={l.mode} type="button" className={`hoja ${pulled === l.mode ? "jalada" : ""}`} onClick={() => pull(l.mode)}>
                 <span className="lienzo">
-                  <Estampa scene={l.art} />
+                  <Estampa scene={l.art} dive={dive} />
                   <span className={`rotulo ${l.style}`}>
                     <span className={`nombre ${l.font}`}>{l.title}</span>
                     <span className={`bajada ${lectura.className}`}>{l.hint}</span>
@@ -150,6 +158,7 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
         </footer>
         <span aria-hidden className="hierba" />
       </div>
+      <span aria-hidden className="resplandor" />
     </main>
   );
 }

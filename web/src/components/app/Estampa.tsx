@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { INK, seeded } from "./clouds";
 
 /*
@@ -10,6 +10,13 @@ import { INK, seeded } from "./clouds";
  */
 export type Scene = "ojo" | "paralela" | "pergamino";
 const H = 700;
+/** Altura del sol de la paralela, como fracción de la tabla: por ahí se entra a la pintura. */
+export const SUN = 165 / 700;
+/** Viaje hacia adentro de una pintura: cuál y cuánto se ha avanzado (0 a 1). */
+export interface Dive {
+  scene: Scene | null;
+  k: number;
+}
 const TAU = Math.PI * 2;
 const FILES: Record<Scene, string[]> = {
   ojo: ["fondo-ojo", "collar"],
@@ -143,7 +150,8 @@ const pulse = (t: number, every: number, width: number, at = 0) => {
 // ---------- Escenas ----------
 
 type Images = HTMLImageElement[];
-type Draw = (c: CanvasRenderingContext2D, t: number) => void;
+/** `dive` va de 0 a 1 al entrar a la pintura. */
+type Draw = (c: CanvasRenderingContext2D, t: number, dive: number) => void;
 
 /** Los fondos miden 460 × 700, con el objeto centrado. */
 function backdrop(c: CanvasRenderingContext2D, img: HTMLImageElement, w: number) {
@@ -184,8 +192,19 @@ function parallette(w: number, [back, rear, bar, front]: Images): Draw {
       layers[1].push(puff(rnd, b, rearLine(b) + (20 + rnd() * 8) * s, (12 + rnd() * 10) * s, FOAM, 0.5));
     }
   }
-  return (c, t) => {
+  return (c, t, dive) => {
     backdrop(c, back, w);
+    // Al entrar, lo cercano crece más rápido que el sol y se aparta hacia abajo.
+    const near = (depth: number, paint: () => void) => {
+      const k = 1 + dive * depth;
+      const y = SUN * H;
+      c.save();
+      c.translate(ox, y);
+      c.scale(k, k);
+      c.translate(-ox, -y);
+      paint();
+      c.restore();
+    };
     const float = (img: HTMLImageElement) => {
       c.save();
       c.translate(ox, oy + Math.sin(t * 0.95) * 5);
@@ -193,12 +212,16 @@ function parallette(w: number, [back, rear, bar, front]: Images): Draw {
       c.drawImage(img, -425 * s, -345 * s, 900 * s, 680 * s);
       c.restore();
     };
-    drawPuffs(c, layers[0], t, 5);
-    float(rear);
-    drawPuffs(c, layers[1], t, 5);
-    float(bar);
-    float(front);
-    drawPuffs(c, layers[2], t, 5.5);
+    near(0.25, () => drawPuffs(c, layers[0], t, 5));
+    near(0.6, () => {
+      float(rear);
+      drawPuffs(c, layers[1], t, 5);
+    });
+    near(0.85, () => float(bar));
+    near(1.1, () => {
+      float(front);
+      drawPuffs(c, layers[2], t, 5.5);
+    });
   };
 }
 
@@ -356,7 +379,7 @@ const load = (name: string) =>
     img.src = `/arte/menu/${name}.webp`;
   });
 
-export function Estampa({ scene }: { scene: Scene }) {
+export function Estampa({ scene, dive }: { scene: Scene; dive: RefObject<Dive> }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -368,18 +391,21 @@ export function Estampa({ scene }: { scene: Scene }) {
     let raf = 0;
     let last = 0;
     let gone = false;
+    let sharp = false;
 
     const paint = (now: number) => {
       if (!draw) return;
       const k = canvas.height / H;
       ctx.setTransform(k, 0, 0, k, 0, 0);
-      draw(ctx, still ? 1.55 : now / 1000);
+      draw(ctx, still ? 1.55 : now / 1000, dive.current.scene === scene ? dive.current.k : 0);
     };
     const resize = () => {
       // offsetWidth no incluye el giro 3D de la hoja.
       const [w, h] = [canvas.offsetWidth, canvas.offsetHeight];
       if (!images || !w || !h) return;
-      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      const plain = Math.min(3, window.devicePixelRatio || 1);
+      // Al acercarse se pinta con más detalle, sin pasar del tamaño de los dibujos originales.
+      const dpr = sharp ? Math.max(plain, 1500 / h) : plain;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       draw = SCENES[scene]((H * w) / h, images);
@@ -387,8 +413,15 @@ export function Estampa({ scene }: { scene: Scene }) {
     };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      const target = dive.current.scene;
+      // Mientras se entra a una pintura, las demás descansan.
+      if (target && target !== scene) return;
+      if (target && !sharp) {
+        sharp = true;
+        resize();
+      }
       // 30 cuadros bastan para un vaivén lento y cuidan la batería.
-      if (now - last < 30) return;
+      if (!target && now - last < 30) return;
       last = now;
       paint(now);
     };
@@ -409,7 +442,7 @@ export function Estampa({ scene }: { scene: Scene }) {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [scene]);
+  }, [scene, dive]);
 
   return <canvas ref={ref} aria-hidden className="pintura" style={{ opacity: 0 }} />;
 }

@@ -116,11 +116,12 @@
   .hoja:hover { filter: brightness(1.12) drop-shadow(0 0 12px rgb(255 190 90 / 0.45)); }
   .hoja:not(.jalada):hover .frente { transform: translateY(3px) scale(1.03); box-shadow: 0 -3px 0 #0e0504, 0 6px 9px rgb(6 2 2 / 0.7); }
   .salida:hover .frente { filter: brightness(1.25); }
-  .salida:hover .cadena { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--ba) * -0.22 - var(--pie) + 3px); width: auto; max-width: none; height: calc(var(--ba) * 0.58); translate: -50% 0; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); }
-/* El pasto del claro sube por delante de las patas y asienta el mueble en el suelo. */
-.hierba { position: absolute; z-index: 1; inset: auto -9% calc(var(--pie) * -1 - 2px); height: clamp(16px, 4.2vmin, 40px); background: url("/arte/menu/hierba.webp") 50% 100% / auto 100% repeat-x; pointer-events: none; }
+  .salida:hover .cadena { transform: translateY(4px); }
 }
 .hoja:focus-visible { outline: 3px solid #f6d877; outline-offset: 2px; }
+
+/* El pasto del claro sube por delante de las patas y asienta el mueble en el suelo. */
+.hierba { position: absolute; z-index: 1; inset: auto -9% calc(var(--pie) * -1 - 2px); height: clamp(16px, 4.2vmin, 40px); background: url("/arte/menu/hierba.webp") 50% 100% / auto 100% repeat-x; pointer-events: none; }
 
 /* ---- Base con patas y el cajón de la cadena ---- */
 .base { position: relative; display: flex; width: calc(100% + 10px); height: var(--ba); align-items: stretch; justify-content: space-between; margin-top: -2px; }
@@ -140,7 +141,7 @@
   filter: drop-shadow(0 1px 0 #1c0a04) drop-shadow(0 0 2px #0c0402) drop-shadow(0 0 4px #0c0402);
 }
 .salida:focus-visible { outline: 3px solid #f6d877; outline-offset: 2px; }
-.cadena { position: absolute; z-index: 1; left: 50%; top: 60%; width: auto; height: 100%; translate: -50% 0; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); filter: drop-shadow(0 2px 2px rgb(6 2 2 / 0.6)); }
+.cadena { position: absolute; z-index: 1; left: 50%; bottom: calc(var(--ba) * -0.22 - var(--pie) + 3px); width: auto; max-width: none; height: calc(var(--ba) * 0.58); translate: -50% 0; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1); filter: drop-shadow(0 2px 2px rgb(6 2 2 / 0.6)); }
 .salida.jalada .cadena { transform: translateY(8px); }
 
 /* ---- Explicación: la mitad de abajo, cada una con su material ---- */
@@ -205,6 +206,17 @@
 .puerta .mon { width: 62%; height: auto; }
 @keyframes abre-izquierda { 0%, 22% { transform: rotateY(0); } 92% { opacity: 1; } 100% { transform: rotateY(-100deg); opacity: 0; } }
 @keyframes abre-derecha { 0%, 22% { transform: rotateY(0); } 92% { opacity: 1; } 100% { transform: rotateY(100deg); opacity: 0; } }
+
+/* ---- Entrar a una pintura (useDive.ts): el mueble pasa de largo y todo se va a blanco ---- */
+.altar.adentro { pointer-events: none; }
+.adentro .paisaje, .adentro .altar-mueble { will-change: transform; }
+.adentro .hoja { filter: none; transition: none; }
+.adentro .altar-cabeza { opacity: 0; transition: opacity 0.45s; }
+.adentro .jalada .rotulo { opacity: 0; transition: opacity 0.5s 0.15s; }
+.resplandor { position: absolute; z-index: 5; inset: -2px; opacity: 0; pointer-events: none; }
+/* El blanco sigue puesto al cambiar de pantalla y se disuelve sobre la nueva. */
+.velo { position: fixed; z-index: 50; inset: 0; background: #fff; animation: disuelve 0.85s 0.1s cubic-bezier(0.4, 0, 0.5, 1) both; }
+@keyframes disuelve { to { opacity: 0; } }
 
 /* Pantalla vertical, como en el boceto: el encabezado es una franja y el mueble va casi de lado a lado. */
 @media (orientation: portrait) {

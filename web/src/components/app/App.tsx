@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Trainer, { type TrainerResult } from "@/components/Trainer";
 import { CIRCUIT, PUSH_ROUTINE, type CircuitSet } from "@/lib/exercises/circuit";
 import { EXERCISE_REGISTRY } from "@/lib/exercises/registry";
@@ -94,6 +94,13 @@ export default function App() {
   const [view, setView] = useState<View>("splash");
   /** Cambia al volver del encuentro con Lam al login, para empezar de nuevo. */
   const [visit, setVisit] = useState(0);
+  /** Blanco que queda al entrar a una pintura del menú; se disuelve sobre la pantalla nueva. */
+  const [veil, setVeil] = useState(false);
+  useEffect(() => {
+    if (!veil) return;
+    const id = window.setTimeout(() => setVeil(false), 1000);
+    return () => window.clearTimeout(id);
+  }, [veil]);
   const [focus, setFocus] = useState<Focus>("push");
   const [level, setLevel] = useState<Level>(1);
   const [session, setSession] = useState<Session | null>(null);
@@ -205,7 +212,10 @@ export default function App() {
       <Altar
         name={name}
         xp={progress.totalXp}
-        onPick={goMode}
+        onPick={(mode) => {
+          setVeil(mode === "routine");
+          goMode(mode);
+        }}
         onLogout={() => {
           saveUser(null);
           setView("login");
@@ -231,6 +241,7 @@ export default function App() {
   if (view === "routine-focus") {
     return (
       <Screen>
+        {veil && <span aria-hidden className="velo" />}
         <TopBar onBack={() => setView("menu")} progress={1 / 3} xp={progress.totalXp} />
         <Title title="¿Qué vas a entrenar?" />
         <Grid cols={2}>
