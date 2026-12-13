@@ -1,0 +1,86 @@
+/*
+ * Menú de entrenar (Travesia.tsx). De arriba a abajo: regreso, diálogo de Lam, nubes y, libre de
+ * botones, la franja donde salta el dragón sobre el mar (Ocaso.tsx).
+ */
+.travesia { --aire: 34.5dvh; --cols: 2; position: relative; display: flex; height: 100dvh; width: 100%; flex-direction: column; overflow: hidden; background: #4458a8; }
+.ocaso { position: absolute; inset: 0; width: 100%; height: 100%; }
+.travesia > :not(.ocaso, .velo) { position: relative; z-index: 1; }
+
+.travesia-cabeza { display: flex; height: 46px; flex: none; align-items: center; justify-content: space-between; padding: max(4px, env(safe-area-inset-top)) 14px 0; font-size: 17px; color: #f6efe0; text-shadow: 0 1px 4px rgb(8 10 40 / 0.95); }
+.travesia-cabeza p { color: #f2cf63; }
+.regreso { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 0; cursor: pointer; outline: none; }
+.regreso svg { width: 13px; height: 13px; fill: currentColor; }
+.regreso:hover, .regreso:focus-visible { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- Diálogo de Lam ---- */
+.lam { width: calc(100% - 20px); max-width: 44rem; flex: none; margin: 4px auto 0; }
+.lam-nombre { position: absolute; left: 42px; top: 3px; font-size: 17px; line-height: 20px; color: #08030c; }
+.lam-texto { position: relative; display: flex; min-height: 124px; flex-direction: column; justify-content: center; gap: 3px; padding: 28px 118px 12px 24px; color: #fff; }
+.pregunta { position: relative; font-size: 1.1rem; line-height: 1.22; font-weight: 600; text-wrap: balance; }
+.lam-texto p { font-size: 0.8rem; line-height: 1.25; color: #d9c6ee; }
+.pasos { display: flex; gap: 8px; margin: 5px 0 0 4px; }
+.pasos span { width: 7px; height: 7px; rotate: 45deg; }
+/* Solo el busto: la orilla de abajo del cuadro lo corta. */
+.lam-busto { position: absolute; right: 12px; bottom: 7px; width: 118px; height: 146px; overflow: hidden; pointer-events: none; filter: drop-shadow(0 0 1.2px #d9b8ff); }
+.lam-busto img { position: absolute; top: 2px; left: 50%; width: auto; max-width: none; height: 262px; translate: -50% 0; transition: opacity 0.25s; }
+
+/* ---- Nubes: cada una es una respuesta ---- */
+.nubes { --filas: round(up, calc(var(--n) / var(--cols)), 1); display: flex; min-height: 0; flex: 1; flex-wrap: wrap; align-content: center; justify-content: center; width: 100%; max-width: 82rem; margin: 0 auto var(--aire); padding: 6px 4px 0; container-type: size; }
+.nubes button { display: grid; width: calc(100cqw / var(--cols)); height: min(calc(100cqh / var(--filas)), 62cqw / var(--cols)); place-items: center; padding: 2px 3px; cursor: pointer; outline: none; animation: entra-izquierda 0.75s calc(var(--i) * 55ms) cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+/* Ni alineadas ni quietas: cada una flota a su ritmo. */
+.nubes button:nth-child(4n + 1), .nubes button:nth-child(4n) { translate: 0 -3%; }
+.nubes button:nth-child(4n + 2), .nubes button:nth-child(4n + 3) { translate: 0 4%; }
+.nube-opcion { display: flex; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; padding: 2% 10% 4%; background: 50% 50% / 100% 100% no-repeat; text-align: center; container-type: size; color: #fdf6e2; text-shadow: 0 1px 2px #04222a, 0 0 6px rgb(4 34 42 / 0.8); animation: flota-nube calc(5.5s + var(--i) * 0.45s) calc(var(--i) * -1.3s) ease-in-out infinite; transition: filter 0.2s, scale 0.2s; }
+.nube-titulo { font-size: clamp(1.02rem, min(17cqw, 30cqh), 1.9rem); line-height: 1.05; }
+.nube-titulo.extenso { font-size: clamp(0.88rem, min(10.5cqw, 26cqh), 1.6rem); white-space: nowrap; }
+.nube-detalle { max-width: 88%; margin-top: 0.2em; font-size: clamp(0.78rem, min(10.4cqw, 17cqh), 1.15rem); line-height: 1.12; text-wrap: balance; }
+.nube-nota { margin-top: 0.2em; font-size: clamp(0.78rem, 15cqh, 1.05rem); line-height: 1.1; color: #ffe08a; }
+.largas .nube-titulo { font-size: clamp(1.1rem, min(10cqw, 30cqh), 1.9rem); }
+.largas .nube-detalle { font-size: clamp(0.82rem, min(6cqw, 19cqh), 1.15rem); }
+.nubes button:focus-visible .nube-opcion { filter: brightness(1.2) drop-shadow(0 0 3px #fff3b8) drop-shadow(0 0 9px #ffe08a); }
+.nubes button:active .nube-opcion { scale: 0.96; }
+@media (hover: hover) {
+  .nubes button:hover .nube-opcion { filter: brightness(1.16) drop-shadow(0 0 10px rgb(190 255 240 / 0.6)); scale: 1.03; }
+}
+@keyframes flota-nube { 0%, 100% { transform: translate(-1.2%, -1.5%); } 50% { transform: translate(1.2%, 2%); } }
+@keyframes entra-izquierda { from { transform: translateX(-110vw); } }
+@keyframes entra-derecha { from { transform: translateX(110vw); } }
+@keyframes sale-derecha { to { transform: translateX(110vw); } }
+@keyframes sale-izquierda { to { transform: translateX(-110vw); } }
+.viento-izquierda button { animation-name: entra-derecha; }
+.nubes.se-van button { animation: sale-derecha 0.5s calc(var(--i) * 18ms) cubic-bezier(0.55, 0, 0.85, 0.4) both; }
+.nubes.se-van.viento-izquierda button { animation-name: sale-izquierda; }
+
+@media (orientation: portrait) {
+  .nubes.largas { --cols: 1; }
+  .nubes.largas button { width: min(100cqw, 30rem); height: min(calc(100cqh / var(--n)), 31cqw); }
+}
+@media (orientation: landscape) {
+  .travesia { --aire: 41dvh; --cols: 4; }
+  .nubes.largas { --cols: 2; }
+  .nubes button { height: min(calc(100cqh / var(--filas)), 56cqw / var(--cols)); }
+  .nubes.largas button { width: min(50cqw, 34rem); height: min(calc(100cqh / var(--filas)), 11rem); }
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .travesia-cabeza { height: 54px; padding-inline: 24px; font-size: 20px; }
+  .lam { margin-top: -22px; }
+  .lam-texto { min-height: 130px; padding-right: 160px; padding-left: 36px; }
+  .pregunta { font-size: 1.5rem; }
+  .lam-texto p { font-size: 1rem; }
+  .lam-busto { right: 26px; width: 130px; height: 150px; }
+  .lam-busto img { height: 274px; }
+}
+/* Teléfono acostado: todo más bajo. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .travesia { --aire: 27dvh; }
+  .travesia-cabeza { position: absolute !important; inset: 0 0 auto; height: 40px; }
+  .lam { max-width: min(34rem, 62%); margin-top: 2px; }
+  .lam-texto { min-height: 84px; padding: 26px 100px 8px 36px; gap: 1px; }
+  .pregunta { font-size: 1.05rem; }
+  .pasos { margin-top: 3px; }
+  .lam-busto { width: 88px; height: 84px; }
+  .lam-busto img { height: 158px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nubes button, .nubes.se-van button, .nube-opcion { animation: none; }
+}

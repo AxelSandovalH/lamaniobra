@@ -9,7 +9,7 @@ const PACE = 24;
 const PATIENCE = 3500;
 
 /** Marco del cuadro, con el mismo grabado de los campos del login pero a la medida de la pantalla. */
-function Frame() {
+export function Frame() {
   const id = useId();
   const ref = useRef<SVGSVGElement>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
@@ -87,7 +87,7 @@ function Frame() {
 }
 
 /** El texto completo ocupa su sitio desde el principio; las letras solo se van mostrando. */
-function Line({ text, shown }: { text: string; shown: number }) {
+export function Line({ text, shown }: { text: string; shown: number }) {
   const parts = text.split("*");
   return parts.map((part, i) => {
     const start = parts.slice(0, i).join("").length;

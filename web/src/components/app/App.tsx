@@ -22,7 +22,8 @@ import { MOVEMENTS, movementInfo, type MovementId } from "./catalog";
 import { InfoBoard } from "./InfoBoard";
 import { Landing } from "./Landing";
 import { demoResults, ResultsScreen, type Results } from "./Results";
-import { Grid, Option, Screen, Title, TopBar } from "./ui";
+import { Travesia } from "./Travesia";
+import { Option, Screen, Title, TopBar } from "./ui";
 
 const USER_KEY = "lamaniobra:user:v1";
 const USER_EVENT = "lamaniobra:user";
@@ -238,86 +239,55 @@ export default function App() {
     );
   }
 
-  if (view === "routine-focus") {
+  // Los tres pasos comparten escena: el mar y el dragón siguen su curso mientras cambian las nubes.
+  if (view === "routine-focus" || view === "routine-level" || view === "routine-pick") {
+    const ask = LEVEL_QUESTION[focus];
+    const steps = {
+      "routine-focus": {
+        question: "¿Qué vas a entrenar?",
+        hint: undefined,
+        options: (Object.keys(FOCUS_INFO) as Focus[]).map((f) => ({ id: f as string, title: FOCUS_INFO[f].name, hint: FOCUS_INFO[f].hint, note: undefined as string | undefined })),
+        pick: (id: string) => {
+          setFocus(id as Focus);
+          setView("routine-level");
+        },
+        back: () => setView("menu"),
+      },
+      "routine-level": {
+        question: ask.question,
+        hint: "Con buena técnica, sin descansar",
+        options: ask.options.map((title, i) => ({ id: String(i), title, hint: ["Principiante", "Intermedio", "Avanzado", "Élite"][i], note: undefined })),
+        pick: (id: string) => {
+          setLevel(Number(id) as Level);
+          setView("routine-pick");
+        },
+        back: () => setView("routine-focus"),
+      },
+      "routine-pick": {
+        question: "Elige tu rutina",
+        hint: FOCUS_INFO[focus].name,
+        options: options.map((o) => ({ id: o.id, title: o.name, hint: o.hint, note: `~${o.minutes} min · ${o.routine.blocks.reduce((a, b) => a + b.sets * b.steps.length, 0)} series` })),
+        pick: (id: string) => startRoutine(options.find((o) => o.id === id)!),
+        back: () => setView("routine-level"),
+      },
+    };
+    const s = steps[view];
     return (
-      <Screen>
+      <>
         {veil && <span aria-hidden className="velo" />}
-        <TopBar onBack={() => setView("menu")} progress={1 / 3} xp={progress.totalXp} />
-        <Title title="¿Qué vas a entrenar?" />
-        <Grid cols={2}>
-          {(Object.keys(FOCUS_INFO) as Focus[]).map((f) => (
-            <Option
-              key={f}
-              compact
-              emoji={FOCUS_INFO[f].emoji}
-              title={FOCUS_INFO[f].name}
-              hint={FOCUS_INFO[f].hint}
-              onClick={() => {
-                setFocus(f);
-                setView("routine-level");
-              }}
-            />
-          ))}
-        </Grid>
-      </Screen>
-    );
-  }
-
-  if (view === "routine-level") {
-    const q = LEVEL_QUESTION[focus];
-    return (
-      <Screen>
-        <TopBar onBack={() => setView("routine-focus")} progress={2 / 3} xp={progress.totalXp} />
-        <Title title={q.question} subtitle="Con buena técnica, sin descansar" />
-        <Grid cols={2}>
-          {q.options.map((label, i) => (
-            <Option
-              key={label}
-              emoji={["🌱", "🌿", "🌳", "🏔️"][i]}
-              title={label}
-              hint={["Principiante", "Intermedio", "Avanzado", "Élite"][i]}
-              onClick={() => {
-                setLevel(i as Level);
-                setView("routine-pick");
-              }}
-            />
-          ))}
-        </Grid>
-      </Screen>
-    );
-  }
-
-  if (view === "routine-pick") {
-    return (
-      <Screen>
-        <TopBar onBack={() => setView("routine-level")} progress={1} xp={progress.totalXp} />
-        <Title title="Elige tu rutina" subtitle={`${FOCUS_INFO[focus].emoji} ${FOCUS_INFO[focus].name}`} />
-        <div className="grid min-h-0 flex-1 auto-rows-fr gap-3">
-          {options.map((o) => {
-            const sets = o.routine.blocks.reduce((a, b) => a + b.sets * b.steps.length, 0);
-            return (
-              <button
-                key={o.id}
-                type="button"
-                onClick={() => startRoutine(o)}
-                className="flex min-h-0 items-center gap-4 overflow-hidden rounded-3xl border-2 border-white/10 bg-zinc-900/70 px-4 text-left transition hover:border-white/30 active:scale-[0.99]"
-              >
-                <span className="text-5xl">{o.emoji}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-2xl font-black">{o.name}</span>
-                  <span className="block truncate text-sm text-zinc-400">{o.hint}</span>
-                  <span className="block truncate text-xs text-zinc-500">{o.routine.blocks.map((b) => b.name).join(" · ")}</span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block text-2xl font-black">~{o.minutes}′</span>
-                  <span className="block text-xs text-zinc-400">{sets} series</span>
-                </span>
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-turquesa text-xl text-grafito">▶</span>
-              </button>
-            );
-          })}
-        </div>
-      </Screen>
+        <Travesia
+          step={view}
+          question={s.question}
+          hint={s.hint}
+          pose={view === "routine-level" ? "guia-piensa" : "guia"}
+          options={s.options}
+          wide={view === "routine-pick"}
+          xp={progress.totalXp}
+          progress={{ index: Object.keys(steps).indexOf(view), total: 3 }}
+          onPick={s.pick}
+          onBack={s.back}
+        />
+      </>
     );
   }
 

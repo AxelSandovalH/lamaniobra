@@ -44,7 +44,7 @@ function sprite(key: string, paint: (c: CanvasRenderingContext2D, r: number) => 
   return canvas;
 }
 /** El color no gira: la luz siempre viene de arriba. */
-const disc = (fill: string) =>
+export const disc = (fill: string) =>
   sprite(fill, (c, r) => {
     c.fillStyle = fill;
     c.beginPath();
@@ -61,7 +61,7 @@ const disc = (fill: string) =>
     c.stroke();
   });
 /** La línea de tinta sí gira: remolino o escamas anidadas. */
-const ink = (swirl: boolean) =>
+export const ink = (swirl: boolean) =>
   sprite(swirl ? "remolino" : "escamas", (c, r) => {
     c.strokeStyle = INK;
     c.lineCap = "round";
@@ -121,7 +121,7 @@ function drawPuffs(c: CanvasRenderingContext2D, puffs: Puff[], t: number, lift: 
 
 // ---------- Luz ----------
 
-function glow(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, power: number) {
+export function glow(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: string, power: number) {
   if (power <= 0.003) return;
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, `rgba(${rgb},${power})`);
@@ -131,7 +131,7 @@ function glow(c: CanvasRenderingContext2D, x: number, y: number, r: number, rgb:
   c.fillRect(x - r, y - r, r * 2, r * 2);
 }
 /** Estrella de destello, de puntas finas. */
-function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, color: string, points = 4) {
+export function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, color: string, points = 4) {
   c.fillStyle = color;
   c.beginPath();
   for (let i = 0; i < points * 2; i++) {
