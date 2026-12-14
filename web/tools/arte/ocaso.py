@@ -22,9 +22,10 @@ def sol():
         for i in range(11): k=-.1+i*.1; hw=R*np.sqrt(max(0,1-k*k)); brush(h,np.stack([np.linspace(C[0]-hw,C[0]+hw,70),C[1]+R*k+5*np.sin(np.linspace(0,9,70)+i)],1),2.5+i*.8,'#ffcf8e',.5,wob=1)
     brush(h,D,7,close=True); sale(h,'ocaso-sol',4)
 
-def nube(n,W,H,sd):
+TURQUESA=dict(T=['#0b3d4a','#12606b','#1f8a8e','#4fbdb4'],tinta='#083440',luz='#c4f2e6',velo='#0d4f5b',centro=['#1f8288','#14636d','#0e4a57'],hebra='#7fd8cc')
+def nube(n,W,H,sd,pal=TURQUESA):
     """Nube con el centro en calma para el texto y la orilla de volutas."""
-    h=Hoja(W,H,1); c=h.c; rn=np.random.default_rng(sd); cx,cy=W/2,H/2; T=['#0b3d4a','#12606b','#1f8a8e','#4fbdb4']
+    h=Hoja(W,H,1); c=h.c; rn=np.random.default_rng(sd); cx,cy=W/2,H/2; T=pal['T']
     el=lambda a,f:np.array([cx+np.sign(np.cos(a))*abs(np.cos(a))**.9*(W/2)*f,cy+np.sign(np.sin(a))*abs(np.sin(a))**.9*(H/2)*f])
     # Volutas de tamaños distintos, grandes arriba, y una segunda vuelta por dentro.
     B=[]; ang=rn.uniform(0,.3); fin=ang+TAU-.12
@@ -38,12 +39,12 @@ def nube(n,W,H,sd):
     st=lambda w,al:(lambda p:(p.setStyle(skia.Paint.kStroke_Style),p.setStrokeWidth(w),p)[2])(pt(INK,al))
     for j in sorted(range(m),key=lambda j:B[j][1]+rn.uniform(-30,30)):
         x,y,r=B[j]; c.drawPath(on(x,y,r),pt(sh=lin((x,y+r),(x+r*.3,y-r),[T[1],T[2],T[3]],[0,.5,1]))); c.drawPath(on(x,y,r),st(4,.9)); k=np.linspace(0,1,70); sg=rn.choice([-1,1]); aa=sg*k*2.1*TAU+rn.uniform(0,6); rr=r*.8*(1-k)**.8
-        if j%3: brush(h,np.stack([x+np.cos(aa)*rr,y+np.sin(aa)*rr],1),3.4,'#083440',.8,taper=.3)
+        if j%3: brush(h,np.stack([x+np.cos(aa)*rr,y+np.sin(aa)*rr],1),3.4,pal['tinta'],.8,taper=.3)
         else: [c.drawPath(on(x,y+r*(1-q)*.8,r*q),st(2.6,.75)) for q in(.74,.5,.27)]
-        brush(h,ring(x,y,r*.87,n=30,a0=-2.2,a1=-.6),3.2,'#c4f2e6',.8,taper=.4)
+        brush(h,ring(x,y,r*.87,n=30,a0=-2.2,a1=-.6),3.2,pal['luz'],.8,taper=.4)
     # Centro: un velo que se funde con las volutas
-    I=np.array([el(q,.71) for q in np.linspace(0,TAU,160)]); c.drawPath(path(I),pt('#0d4f5b',.95,blur=H*.045)); c.drawPath(path(cx+(I[:,0]-cx)*.96 if 0 else np.stack([cx+(I[:,0]-cx)*.95,cy+(I[:,1]-cy)*.93],1)),pt(sh=lin((0,H*.1),(0,H*.9),['#1f8288','#14636d','#0e4a57'],[0,.5,1]),a=.92,blur=H*.03))
-    for i in range(5): y=cy+H*(-.24+.12*i); w=W*.30*rn.uniform(.6,1); x=cx+rn.uniform(-.08,.08)*W; brush(h,[(x-w,y),(x+w,y+rn.uniform(-3,3))],3,'#7fd8cc',.13,taper=.5)
+    I=np.array([el(q,.71) for q in np.linspace(0,TAU,160)]); c.drawPath(path(I),pt(pal['velo'],.95,blur=H*.045)); c.drawPath(path(cx+(I[:,0]-cx)*.96 if 0 else np.stack([cx+(I[:,0]-cx)*.95,cy+(I[:,1]-cy)*.93],1)),pt(sh=lin((0,H*.1),(0,H*.9),pal['centro'],[0,.5,1]),a=.92,blur=H*.03))
+    for i in range(5): y=cy+H*(-.24+.12*i); w=W*.30*rn.uniform(.6,1); x=cx+rn.uniform(-.08,.08)*W; brush(h,[(x-w,y),(x+w,y+rn.uniform(-3,3))],3,pal['hebra'],.13,taper=.5)
     c.restore(); c.drawPath(u,st(7,1)); sale(h,n,20+sd,86)
 def nubes(): [nube(f'opcion-{i+1}',720,420,40+i) for i in range(3)]; [nube(f'opcion-larga-{i+1}',1080,340,50+i) for i in range(2)]
 
@@ -171,4 +172,5 @@ def pata():
         brush(h,S,4.6,close=True,wob=.7)
     sale(h,'dragon-pata',63,90,.028,.04)
 F=dict(cielo=cielo,sol=sol,nubes=nubes,cuerpo=cuerpo,cabeza=cabeza,pata=pata)
-for n in sys.argv[1:] or F: F[n]()
+if __name__=='__main__':
+    for n in sys.argv[1:] or F: F[n]()

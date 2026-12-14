@@ -18,12 +18,12 @@ import {
 import { Altar } from "./Altar";
 import { Arrival } from "./Arrival";
 import { CameraSwitcher, type AppMode } from "./CameraSwitcher";
-import { MOVEMENTS, movementInfo, type MovementId } from "./catalog";
+import { GROUPS, movementInfo, type GroupId, type MovementId } from "./catalog";
 import { InfoBoard } from "./InfoBoard";
+import { Juicio } from "./Juicio";
 import { Landing } from "./Landing";
 import { demoResults, ResultsScreen, type Results } from "./Results";
 import { Travesia } from "./Travesia";
-import { Option, Screen, Title, TopBar } from "./ui";
 
 const USER_KEY = "lamaniobra:user:v1";
 const USER_EVENT = "lamaniobra:user";
@@ -103,6 +103,8 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, [veil]);
   const [focus, setFocus] = useState<Focus>("push");
+  /** Grupo de movimientos elegido en análisis; null = todavía se pregunta. */
+  const [group, setGroup] = useState<GroupId | null>(null);
   const [level, setLevel] = useState<Level>(1);
   const [session, setSession] = useState<Session | null>(null);
   const [results, setResults] = useState<Results | null>(null);
@@ -215,6 +217,7 @@ export default function App() {
         xp={progress.totalXp}
         onPick={(mode) => {
           setVeil(mode !== "info");
+          setGroup(null);
           goMode(mode);
         }}
         onLogout={() => {
@@ -226,17 +229,36 @@ export default function App() {
   }
 
   if (view === "analysis") {
+    const chosen = GROUPS.find((g) => g.id === group);
     return (
-      <Screen>
+      <>
         {veil && <span aria-hidden className="velo" />}
-        <TopBar onBack={() => setView("menu")} xp={progress.totalXp} />
-        <Title title="¿Qué movimiento?" subtitle="La cámara lo cuenta y califica tu técnica" />
-        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
-          {MOVEMENTS.map((m) => (
-            <Option key={m.id} compact emoji={m.emoji} title={m.short} onClick={() => startAnalysis(m.id)} />
-          ))}
-        </div>
-      </Screen>
+        {chosen ? (
+          <Juicio
+            step={chosen.id}
+            climb={chosen.climb}
+            question="¿Qué movimiento?"
+            hint="Colócate de lado a la cámara"
+            options={chosen.movements}
+            xp={progress.totalXp}
+            progress={{ index: 1, total: 2 }}
+            onPick={(id) => startAnalysis(id as MovementId)}
+            onBack={() => setGroup(null)}
+          />
+        ) : (
+          <Juicio
+            step="grupos"
+            climb={0}
+            question="¿Qué vas a poner a prueba?"
+            hint="Entre más difícil, más cerca del ojo"
+            options={GROUPS}
+            xp={progress.totalXp}
+            progress={{ index: 0, total: 2 }}
+            onPick={(id) => setGroup(id as GroupId)}
+            onBack={() => setView("menu")}
+          />
+        )}
+      </>
     );
   }
 

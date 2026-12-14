@@ -8,6 +8,7 @@ import "./altar.css";
 import { Estampa, type Scene } from "./Estampa";
 import { Grove } from "./Grove";
 import { warmOcaso } from "./Ocaso";
+import { warmVigilia } from "./Vigilia";
 import { useDive } from "./useDive";
 
 /*
@@ -88,7 +89,7 @@ export function Altar({ name, xp, onPick, onLogout }: { name: string; xp: number
     };
   }, []);
   // El mar de Entrenar se va cargando mientras se mira el menú.
-  useEffect(() => void warmOcaso().catch(() => {}), []);
+  useEffect(() => void Promise.all([warmOcaso(), warmVigilia()]).catch(() => {}), []);
   const pull = (what: AppMode | "salir") => {
     if (pulled) return;
     setPulled(what);

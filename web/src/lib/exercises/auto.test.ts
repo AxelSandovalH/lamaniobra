@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AutoAnalyzer } from "./auto";
 import { RepAnalyzer } from "./rep-analyzer";
-import { DIP, LUNGE, PULLUP, SITUP, SQUAT } from "./specs";
+import { LeverAnalyzer } from "./lever";
+import { DIP, LUNGE, MUSCLE_UP, PISTOL, PULLUP, ROW, SITUP, SQUAT } from "./specs";
 import { CHAINS, LM, type Landmark } from "../pose/landmarks";
 import type { ExerciseAnalyzer } from "./types";
 
@@ -176,7 +177,7 @@ class Session {
 const auto = (noise = 0) => new Session(new AutoAnalyzer(), noise);
 
 describe("pesos", () => {
-  it.each([SQUAT, LUNGE, PULLUP, DIP, SITUP])("$name suman 100", (s) => {
+  it.each([SQUAT, LUNGE, PULLUP, DIP, SITUP, ROW, PISTOL, MUSCLE_UP])("$name suman 100", (s) => {
     expect(s.checks.reduce((a, c) => a + c.weight, 0)).toBe(100);
   });
 });
@@ -276,5 +277,89 @@ describe("calificación", () => {
   it("fondo y abdominal incompletos", () => {
     expect(run(DIP, dip(105))[0].faults[0]).toMatch(/Poca profundidad/);
     expect(run(SITUP, situp(55))[0].faults).toContain("No sube completo");
+  });
+});
+
+// ---------- Movimientos del menú de análisis que no reconoce el modo automático ----------
+
+const row = (top = 65, sag = 0): Motion => (p) => {
+  const wrist: Pt = [400, 300];
+  const { elbow, shoulder } = armFrom(wrist, mix(172, top, p), true);
+  const ankle: Pt = [shoulder[0] + 330, 620];
+  const at = (t: number, drop = 0): Pt => [mix(shoulder[0], ankle[0], t), mix(shoulder[1], ankle[1], t) + drop];
+  return { wrist, elbow, shoulder, ankle, hip: at(0.42, sag), knee: at(0.7, sag / 2) };
+};
+
+const pistol = (depth = 70, free = 175): Motion => (p) => {
+  const s = squat(depth, 40)(p);
+  const lift = mix(90, 5, p);
+  const farKnee = go(s.hip, lift, LEG);
+  return { ...s, farKnee, farAnkle: go(farKnee, lift + mix(0, 180 - free, p), LEG) };
+};
+
+/** `p` va de colgado a encima de la barra. */
+const muscleUp = (lock = 172): Motion => (p) => {
+  const wrist: Pt = [600, 300];
+  const up = p < 0.5;
+  const { elbow, shoulder } = armFrom(wrist, up ? mix(172, 50, p * 2) : mix(50, lock, p * 2 - 1), up);
+  const hip = go(shoulder, 90 - 25 * Math.sin(p * Math.PI), TORSO);
+  const knee = go(hip, 90, LEG);
+  return { wrist, elbow, shoulder, hip, knee, ankle: go(knee, 92, LEG) };
+};
+
+const lever = (side: 1 | -1, tilt = 3, elbowDeg = 174): Motion => () => {
+  const wrist: Pt = [560, side > 0 ? 200 : 600];
+  const elbow = go(wrist, side * 100, ARM);
+  const shoulder = go(elbow, side * (100 + 180 - elbowDeg), ARM);
+  const hip = go(shoulder, tilt, TORSO);
+  const knee = go(hip, tilt, LEG);
+  return { wrist, elbow, shoulder, hip, knee, ankle: go(knee, tilt, LEG) };
+};
+
+describe("remo, pistol y muscle up", () => {
+  const specs = { row: ROW, pistol: PISTOL, "muscle-up": MUSCLE_UP };
+  const good: [keyof typeof specs, Motion][] = [["row", row()], ["pistol", pistol()], ["muscle-up", muscleUp()]];
+  const run = (id: keyof typeof specs, m: Motion, n = 1, noise = 0) => new Session(new RepAnalyzer(specs[id]), noise).reps(m, n).a.reps;
+
+  it.each(good)("%s limpio ≥ 90 y sin errores", (id, m) => {
+    const [r] = run(id, m);
+    expect(r.faults).toEqual([]);
+    expect(r.score).toBeGreaterThanOrEqual(90);
+  });
+  it.each(good)("%s con ruido cuenta 3", (id, m) => expect(run(id, m, 3, 8)).toHaveLength(3));
+
+  it("señala la técnica", () => {
+    expect(run("row", row(65, 60))[0].faults[0]).toMatch(/Cadera doblada/);
+    expect(run("row", row(125))).toHaveLength(0);
+    expect(run("pistol", pistol(95))[0].faults[0]).toMatch(/Poca profundidad/);
+    expect(run("pistol", pistol(70, 145))[0].faults[0]).toMatch(/Pierna de enfrente/);
+    expect(run("muscle-up", muscleUp(140))[0].faults[0]).toMatch(/No estira los brazos/);
+  });
+
+  it("no se confunden con otros ejercicios", () => {
+    for (const m of [squat(), lunge, walk, toeTouch]) expect(run("pistol", m, 2)).toHaveLength(0);
+    expect(run("muscle-up", pullup(), 2)).toHaveLength(0);
+    for (const m of [pushup, pullup()]) expect(run("row", m, 2)).toHaveLength(0);
+  });
+});
+
+describe("front lever y planche", () => {
+  const run = (id: "front-lever" | "planche", m: Motion, ms = 6000) => new Session(new LeverAnalyzer(id), 4).hold(m, ms).hold(squat(), 1000).a.reps;
+
+  it.each([["front-lever", 1], ["planche", -1]] as const)("%s limpio ≥ 90", (id, side) => {
+    const reps = run(id, lever(side));
+    expect(reps).toHaveLength(1);
+    expect(reps[0].faults).toEqual([]);
+    expect(reps[0].score).toBeGreaterThanOrEqual(90);
+    expect(run(id, lever(side, 14))[0].faults[0]).toMatch(/Cuerpo inclinado/);
+    expect(run(id, lever(side, 3, 145))[0].faults[0]).toMatch(/Brazos doblados/);
+    expect(run(id, lever(side), 600)).toHaveLength(0);
+  });
+
+  it("no se confunden entre sí, ni con plancha o colgado", () => {
+    expect(run("front-lever", lever(-1))).toHaveLength(0);
+    expect(run("planche", lever(1))).toHaveLength(0);
+    expect(run("planche", plank)).toHaveLength(0);
+    expect(run("front-lever", pullup())).toHaveLength(0);
   });
 });

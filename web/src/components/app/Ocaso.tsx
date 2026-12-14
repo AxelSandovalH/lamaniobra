@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { seeded } from "./clouds";
 import { disc, glow, ink, star } from "./Estampa";
+import { artLoader, clamp, fit, Lienzo, mix, mod, smooth, TAU, type Art } from "./Lienzo";
 
 /*
  * El mundo dentro de la pintura: mar morado al ocaso, la paralela a la deriva y el dragón que
@@ -14,7 +14,6 @@ import { disc, glow, ink, star } from "./Estampa";
 const PASS = 9.5;
 const CYCLE = PASS + 30;
 const FIRST = 3.2;
-const TAU = Math.PI * 2;
 /** Medidas de las pinturas del dragón en tools/arte/ocaso.py; `axis` es la altura del espinazo. */
 const BODY = { w: 2900, h: 520, axis: 270 };
 const HEAD = { w: 800, h: 620 };
@@ -36,16 +35,7 @@ const FILES = {
   bar: "menu/paralela-barra",
   front: "menu/paralela-frente",
 };
-type Art = Record<keyof typeof FILES, HTMLImageElement>;
-
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const smooth = (x: number) => {
-  const k = clamp(x);
-  return k * k * (3 - 2 * k);
-};
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const bell = (x: number) => Math.exp(-x * x);
-const mod = (a: number, n: number) => ((a % n) + n) % n;
 
 interface Puff {
   x: number;
@@ -59,24 +49,8 @@ interface Puff {
   phase: number;
 }
 
-/**
- * Reduce una pintura por mitades hasta el tamaño en que se va a ver. Encogerla de un solo golpe
- * en cada cuadro haría que las escamas parpadearan.
- */
-function fit(img: HTMLImageElement, width: number): HTMLImageElement | HTMLCanvasElement {
-  let out: HTMLImageElement | HTMLCanvasElement = img;
-  let [w, h] = [img.naturalWidth, img.naturalHeight];
-  while (w / 2 >= width) {
-    const half = Object.assign(document.createElement("canvas"), { width: Math.round(w / 2), height: Math.round(h / 2) });
-    half.getContext("2d")!.drawImage(out, 0, 0, half.width, half.height);
-    out = half;
-    [w, h] = [half.width, half.height];
-  }
-  return out;
-}
-
 /** Todo se calcula en píxeles de pantalla para una medida fija; al cambiar la ventana se arma otra. */
-function scene(W: number, H: number, art: Art, dpr: number) {
+function scene(W: number, H: number, art: Art<keyof typeof FILES>, dpr: number) {
   const tall = H > W;
   const horizon = H * (tall ? 0.79 : H < 520 ? 0.76 : 0.75);
   const S = H - horizon;
@@ -358,81 +332,7 @@ function scene(W: number, H: number, art: Art, dpr: number) {
   };
 }
 
-const load = (src: string) =>
-  new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = reject;
-    img.src = `/arte/${src}.webp`;
-  });
-let pending: Promise<Art> | null = null;
-/** Se pide desde el menú, para que el mar ya esté listo al entrar a la pintura. */
-export function warmOcaso() {
-  pending ??= Promise.all(Object.entries(FILES).map(async ([key, src]) => [key, await load(src)])).then(
-    (all) => Object.fromEntries(all) as Art,
-    (error) => {
-      pending = null;
-      throw error;
-    },
-  );
-  return pending;
-}
+export const warmOcaso = artLoader(FILES);
 
-export function Ocaso() {
-  const ref = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = ref.current!;
-    const ctx = canvas.getContext("2d")!;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let draw: ReturnType<typeof scene> | null = null;
-    let art: Art | null = null;
-    let raf = 0;
-    let last = 0;
-    // Con movimiento reducido se ve una sola estampa: el dragón a medio salto.
-    let clock = still ? FIRST + PASS * 0.5 : 0;
-    let busy = false;
-    let gone = false;
-
-    const paint = () => {
-      if (draw) busy = draw(ctx, clock);
-    };
-    const resize = () => {
-      const [w, h] = [canvas.offsetWidth, canvas.offsetHeight];
-      if (!art || !w || !h) return;
-      // En pantallas grandes no hace falta el doble de puntos: son pinceladas.
-      const dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, Math.sqrt(2.1e6 / (w * h))));
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      draw = scene(w, h, art, dpr);
-      paint();
-    };
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      // Sin dragón bastan 30 cuadros: cuida la batería.
-      if (!busy && now - last < 30) return;
-      // Si la pestaña estuvo oculta, el tiempo no salta.
-      clock += Math.min(0.1, last ? (now - last) / 1000 : 0);
-      last = now;
-      paint();
-    };
-    const observer = new ResizeObserver(resize);
-    warmOcaso().then(
-      (all) => {
-        if (gone) return;
-        art = all;
-        observer.observe(canvas);
-        resize();
-        if (!still) raf = requestAnimationFrame(frame);
-      },
-      () => {},
-    );
-    return () => {
-      gone = true;
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-    };
-  }, []);
-
-  return <canvas ref={ref} aria-hidden className="ocaso" />;
-}
+/** Con movimiento reducido se ve una sola estampa: el dragón a medio salto. */
+export const Ocaso = () => <Lienzo art={warmOcaso} scene={scene} still={FIRST + PASS * 0.5} />;

@@ -33,7 +33,7 @@ const FILES: Record<Scene, string[]> = {
 
 const SEA = ["#1f8b84", "#14326f", "#45197a", "#1a6570", "#79122c", "#1f4583", "#371063", "#14326f"];
 const FOAM = ["#bfe3dc", "#8fcac6"];
-const VIOLET = ["#5a1fa0", "#3c1277", "#7a35c4", "#2a0b56", "#4a1a8a", "#9250dc", "#331066"];
+export const VIOLET = ["#5a1fa0", "#3c1277", "#7a35c4", "#2a0b56", "#4a1a8a", "#9250dc", "#331066"];
 
 // ---------- Nubes y olas ----------
 
@@ -97,7 +97,7 @@ export const ink = (swirl: boolean) =>
     }
   });
 
-interface Puff {
+export interface Puff {
   x: number;
   y: number;
   r: number;
@@ -107,11 +107,11 @@ interface Puff {
   spin: number;
   phase: number;
 }
-function puff(rnd: () => number, x: number, y: number, r: number, colors: string[], swirls: number): Puff {
+export function puff(rnd: () => number, x: number, y: number, r: number, colors: string[], swirls: number): Puff {
   return { x, y, r, color: colors[Math.floor(rnd() * colors.length)], swirl: rnd() < swirls, spin: (rnd() < 0.5 ? -1 : 1) * (0.22 + rnd() * 0.3), phase: rnd() * TAU };
 }
 /** Dibuja las nubes meciéndose: una ola recorre la tabla de lado a lado. */
-function drawPuffs(c: CanvasRenderingContext2D, puffs: Puff[], t: number, lift: number) {
+export function drawPuffs(c: CanvasRenderingContext2D, puffs: Puff[], t: number, lift: number) {
   for (const p of puffs) {
     const wave = t * 1.05 - p.x * 0.0085 + p.phase * 0.18;
     const x = p.x + Math.cos(wave) * lift * 0.7;

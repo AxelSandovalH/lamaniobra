@@ -1,5 +1,8 @@
+"""El collar del ojo. Con `ojo` sale solo el amuleto, sin cadena ni rubí; con `rubi`, solo el rubí (para que pueda mirar)."""
+import sys
 from tinta import *
 W,H=1100,900; h=Hoja(W,H,2); c=h.c; rn=np.random.default_rng(4)
+MODO=sys.argv[1] if len(sys.argv)>1 else 'collar'
 CX,CY,A,B=550,622,262,226
 G0,G1,G2,G3,G4='#fff4c2','#f9d765','#e0a529','#a0620f','#4a2408'
 # ---------- Cadena: el collar completo, cerrado por detrás
@@ -20,13 +23,14 @@ def link(i,back):
     else:
         rr=skia.RRect.MakeRectXY(skia.Rect(-15,-4.6,15,4.6),4.6,4.6); c.drawRRect(rr,pt(sh=lin((0,-5),(0,5),[f(G1),f(G2),f(G3)]))); p=pt(INK); p.setStyle(skia.Paint.kStroke_Style); p.setStrokeWidth(2.5); c.drawRRect(rr,p)
     c.restore()
-for par in (0,1):
-    for i in range(n):
-        if i%2==par: link(i,0)
-# broche
-x,y=CX,top-318; shape(h,ring(x,y,20,13),sh=lin((x,y-13),(x,y+13),[G1,G3]),w=2.8)
-# ---------- Asa
-o=ring(CX,top+6,27,38); i_=ring(CX,top+6,14,24); pa=path(o); pa.addPath(path(i_)); pa.setFillType(skia.PathFillType.kEvenOdd); c.drawPath(pa,pt(sh=lin((CX-27,0),(CX+27,0),[G0,G1,G2,G3],[0,.3,.65,1]))); brush(h,o,4,close=True); brush(h,i_,3,close=True)
+if MODO=='collar':
+    for par in (0,1):
+        for i in range(n):
+            if i%2==par: link(i,0)
+    # broche
+    x,y=CX,top-318; shape(h,ring(x,y,20,13),sh=lin((x,y-13),(x,y+13),[G1,G3]),w=2.8)
+    # ---------- Asa
+    o=ring(CX,top+6,27,38); i_=ring(CX,top+6,14,24); pa=path(o); pa.addPath(path(i_)); pa.setFillType(skia.PathFillType.kEvenOdd); c.drawPath(pa,pt(sh=lin((CX-27,0),(CX+27,0),[G0,G1,G2,G3],[0,.3,.65,1]))); brush(h,o,4,close=True); brush(h,i_,3,close=True)
 # ---------- Disco de borde ondulado
 N=44; a=np.linspace(0,TAU,1800); e=lambda s,amp:np.stack([CX+np.cos(a)*A*(s+amp*np.cos(a*N)),CY+np.sin(a)*B*(s+amp*np.cos(a*N))],1)
 shape(h,e(1.03,.024)+[5,8],INK); shape(h,e(1.03,.024),sh=lin((CX-A,CY-B),(CX+A,CY+B),[G0,G1,G2,G3],[0,.28,.62,1]),w=5)
@@ -69,6 +73,9 @@ with clip(h,alm(1)):
         for i in range(11): # curvas del globo
             r=92+i*6.4; brush(h,ring(CX,CY,r,r*.92,60,(-.8 if s>0 else np.pi-.8),(.8 if s>0 else np.pi+.8)),1.5,G3,.35+.05*i)
     brush(h,alm(-7)[:120],7,G3,.35)
+def recorte(n,x,y): A=grano(h.array(),5)[(CY-y)*2:(CY+y)*2,(CX-x)*2:(CX+x)*2]; guardar(A,f'out/{n}.webp',(x*3,y*3),90)
+if MODO=='ojo': recorte('amuleto',330,278); sys.exit()
+if MODO=='rubi': c.clear(0)
 R=73
 shape(h,ring(CX,CY,R+13),sh=lin((CX-R,CY-R),(CX+R,CY+R),[G0,G1,G3]),w=3.6)
 for i in range(52): q=i/52*TAU; px,py=CX+np.cos(q)*(R+7.5),CY+np.sin(q)*(R+7.5); shape(h,ring(px,py,3.1,n=14),G1,w=1.2,wob=0)
@@ -86,4 +93,5 @@ shape(h,I4,'#ff8f95',w=1.3,col='#2a0009',wob=0)
 for P_ in ([T[4],T[5],M[4]],[T[5],M[4],E[10],M[5]]): c.drawPath(path(P_),pt('#fff4ee',.82))
 brush(h,ring(CX,CY,R*.9,n=40,a0=.4,a1=1.5),3,'#ff9aa4',.75); brush(h,ring(CX,CY,R+1),3.4,close=True)
 for i in range(8): q=(i+.5)/8*TAU; px,py=CX+np.cos(q)*(R+1),CY+np.sin(q)*(R+1); shape(h,ring(px,py,7.4,n=24),sh=rad((px-2,py-3),10,[G0,G1,G3]),w=2,wob=0)
+if MODO=='rubi': recorte('rubi',90,90); sys.exit()
 S=grano(h.array(),5); guardar(S,'out/collar.webp',(W*3//2*2//2,H*3//2)); bg=np.ones((H*2,W*2,3),np.float32)*[.16,.06,.26]; guardar(bg*(1-S[...,3:])+S[...,:3]*S[...,3:],'out/collar-v.png',(W,H))

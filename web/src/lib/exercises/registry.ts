@@ -1,10 +1,11 @@
 import { AutoAnalyzer } from "./auto";
 import { CircuitAnalyzer, PUSH_ROUTINE } from "./circuit";
 import { HandstandAnalyzer } from "./handstand";
+import { LeverAnalyzer } from "./lever";
 import { PlankAnalyzer } from "./plank";
 import { PushupAnalyzer } from "./pushup";
 import { RepAnalyzer } from "./rep-analyzer";
-import { DIP, LUNGE, PIKE_PUSHUP, PULLUP, SITUP, SQUAT, SUMO_SQUAT } from "./specs";
+import { DIP, LUNGE, MUSCLE_UP, PIKE_PUSHUP, PISTOL, PULLUP, ROW, SITUP, SQUAT, SUMO_SQUAT } from "./specs";
 import { HangAnalyzer } from "./hang";
 import type { ExerciseAnalyzer } from "./types";
 
@@ -32,6 +33,11 @@ export const EXERCISE_REGISTRY = {
   sumo: entry(SUMO_SQUAT.name, "De pie, pies abiertos y puntas hacia afuera.", () => new RepAnalyzer(SUMO_SQUAT)),
   hang: entry("Colgado en barra", "Cuélgate con brazos extendidos; se califica al bajar.", () => new HangAnalyzer()),
   handstand: entry("Parada de manos", "Sube a vertical; se califica al bajar.", () => new HandstandAnalyzer()),
+  row: entry(ROW.name, "Cuélgate de una barra baja, con el cuerpo recto y los talones en el piso.", () => new RepAnalyzer(ROW)),
+  pistol: entry(PISTOL.name, "Inicia de pie; baja en una pierna con la otra estirada al frente.", () => new RepAnalyzer(PISTOL)),
+  "muscle-up": entry(MUSCLE_UP.name, "Inicia colgado con brazos extendidos; cuenta al volver a colgarte.", () => new RepAnalyzer(MUSCLE_UP)),
+  "front-lever": entry("Front lever", "Cuélgate y sube el cuerpo hasta quedar horizontal; se califica al bajar.", () => new LeverAnalyzer("front-lever")),
+  planche: entry("Planche", "Manos apoyadas y cuerpo horizontal en el aire; se califica al bajar.", () => new LeverAnalyzer("planche")),
 };
 
 export type ExerciseId = keyof typeof EXERCISE_REGISTRY;

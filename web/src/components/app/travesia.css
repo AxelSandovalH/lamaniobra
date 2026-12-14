@@ -3,8 +3,8 @@
  * botones, la franja donde salta el dragón sobre el mar (Ocaso.tsx).
  */
 .travesia { --aire: 34.5dvh; --cols: 2; position: relative; display: flex; height: 100dvh; width: 100%; flex-direction: column; overflow: hidden; background: #4458a8; }
-.ocaso { position: absolute; inset: 0; width: 100%; height: 100%; }
-.travesia > :not(.ocaso, .velo) { position: relative; z-index: 1; }
+.mundo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.travesia > :not(.mundo, .velo) { position: relative; z-index: 1; }
 
 .travesia-cabeza { display: flex; height: 46px; flex: none; align-items: center; justify-content: space-between; padding: max(4px, env(safe-area-inset-top)) 14px 0; font-size: 17px; color: #f6efe0; text-shadow: 0 1px 4px rgb(8 10 40 / 0.95); }
 .travesia-cabeza p { color: #f2cf63; }

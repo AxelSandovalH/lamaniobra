@@ -1,0 +1,48 @@
+/*
+ * Menú de análisis (Juicio.tsx). Comparte encabezado y letra de las nubes con travesia.css; aquí
+ * cada nube tiene su lugar a lo largo de la escalera. Las posiciones llegan en tres juegos:
+ * p = de pie, w = ancho, l = celular acostado.
+ */
+.juicio { --base: min(52vw, 26dvh); background: #2a0613; }
+.juicio-pregunta { display: flex; flex: none; flex-direction: column; align-items: center; margin-top: -2px; padding: 0 12px; text-align: center; color: #fff3dc; text-shadow: 0 1px 3px #14030a, 0 0 12px #14030a; pointer-events: none; animation: aparece 0.5s ease-out both; }
+.juicio-pregunta h1 { font-size: clamp(1.3rem, 6.2vw, 2.1rem); line-height: 1.1; }
+.juicio-pregunta p { font-size: 0.95rem; line-height: 1.2; color: #f3c9b4; }
+.juicio-pregunta .pasos { display: none; }
+
+.travesia.juicio > .peldanos { position: absolute; z-index: 1; inset: 0; pointer-events: none; }
+.peldanos button { --x: var(--px); --y: var(--py); --s: var(--ps); position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--base) * var(--s)); aspect-ratio: 720 / 420; translate: -50% -50%; cursor: pointer; outline: none; pointer-events: auto; animation: llega-del-ojo 0.8s calc(var(--i) * 45ms) cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+/* Lo lejano se ve un poco más hundido en la noche. */
+.peldanos .nube-opcion { padding: 2% 9% 4%; color: #fff6e6; text-shadow: 0 1px 2px #16042e, 0 0 6px rgb(22 4 46 / 0.85); filter: drop-shadow(0 4px 10px rgb(10 1 20 / 0.5)); }
+.peldanos .nube-titulo { font-size: clamp(1rem, 17cqw, 2.3rem); }
+.peldanos .nube-titulo.extenso { font-size: clamp(0.9rem, 13.4cqw, 2rem); }
+.peldanos .nube-detalle { font-size: clamp(0.78rem, 9.6cqw, 1.3rem); }
+.peldanos button:focus-visible .nube-opcion { filter: brightness(1.25) drop-shadow(0 0 3px #d8ffff) drop-shadow(0 0 10px #46e6e2); }
+.peldanos button:active .nube-opcion { scale: 0.96; }
+@media (hover: hover) {
+  .peldanos button:hover .nube-opcion { filter: brightness(1.2) drop-shadow(0 0 10px rgb(70 230 226 / 0.75)); scale: 1.04; }
+}
+/* Subir: lo elegido pasa de largo y lo siguiente llega desde el ojo. Bajar es al revés. */
+@keyframes llega-del-ojo { from { opacity: 0; transform: translate(calc((50 - var(--x)) * 1vw), calc((22 - var(--y)) * 1dvh)) scale(0.12); } }
+@keyframes llega-de-cerca { from { opacity: 0; transform: translate(calc((var(--x) - 50) * 1vw), calc((var(--y) - 22) * 0.7dvh)) scale(1.9); } }
+@keyframes pasa-de-largo { to { opacity: 0; transform: translate(calc((var(--x) - 50) * 1vw), calc((var(--y) - 22) * 0.7dvh)) scale(1.9); } }
+@keyframes vuelve-al-ojo { to { opacity: 0; transform: translate(calc((50 - var(--x)) * 1vw), calc((22 - var(--y)) * 1dvh)) scale(0.12); } }
+@keyframes aparece { from { opacity: 0; } }
+.peldanos.baja button { animation-name: llega-de-cerca; }
+.peldanos.se-van button { animation: pasa-de-largo 0.5s cubic-bezier(0.5, 0, 0.8, 0.5) both; }
+.peldanos.se-van.baja button { animation-name: vuelve-al-ojo; }
+
+@media (orientation: landscape) {
+  .juicio { --base: min(27vw, 46dvh); }
+  .peldanos button { --x: var(--wx); --y: var(--wy); --s: var(--ws); }
+  .juicio-pregunta { margin-top: -44px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .juicio { --base: min(25vw, 50dvh); }
+  .peldanos button { --x: var(--lx); --y: var(--ly); --s: var(--ls); }
+  .juicio-pregunta { position: absolute !important; inset: 6px 110px auto; margin: 0; }
+  .juicio-pregunta h1 { font-size: 1.25rem; }
+  .juicio-pregunta p { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peldanos button, .peldanos.se-van button, .juicio-pregunta { animation: none; }
+}
